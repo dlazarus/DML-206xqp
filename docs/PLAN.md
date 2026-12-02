@@ -42,6 +42,30 @@
   925 dB/s, VCA lineal en dB, NORMAL/HF ONLY con crossfade 5 ms, bypass 5 ms.
 - Constants CALIBRABLES: `THR=-4.0`, `SLOPE=1.6` (y afinar zona NORM a oído).
 
+## Investigación calibración de la comparación (sesión GUI, fin)
+- **THR=-4 / SLOPE=1.6 son estimaciones iniciales mías**, sin fuente. No
+  existe spec publicada de la curva de comparación del 902 (el manual no la da;
+  los preprints AES de dbx son de pago/sin PDF abierto).
+- Conseguído el **juego completo de esquemas de servicio del 902** (espejo
+  polaco bee.mif.pg.gda.pl + archive.org) → guardados en `docs/ref/service/`
+  (gitignored). Lectura del esquema "RMS Control & VCA" (rev. 7/1980):
+  - Los 2 detectores son dbx **146221** (RMS-DC con salida ~logarítmica).
+  - El drive de entrada **no es igual**: HP con 10K, FBW con 7K3 → ≈**2.7 dB**
+    de offset ya integrado en la comparación.
+  - La diferencia (HP−FBW) se suma con ganancia **249K/10K ≈ 24.9x** y hay una
+    rama comparadora (gain ~39, diode dbx 140031) que define la rodilla.
+  - **RANGE (panel) inyecta el umbral** en el nodo sumador vía 820K (más
+    RANGE = más CV). El trim de fábrica se llama literalmente **"THR OFFSET"**
+    (R51 50K) + trims "SYM": dbx calibraba la comparación a mano por unidad.
+  - HF ONLY = conmutador S2 que manda HP (en vez de la banda completa) a la
+    entrada del VCA — coincide con nuestro modelo DSP.
+- Falta el PDF "dbx 902 Calibration Procedure (1990)" (attachment de groupdiy
+  que exige registro; sin copia pública encontrada ni en Wayback). Opción: que
+  el usuario se registre gratis en groupdiy y lo descargue.
+- Conclusiones para la calibración: THR debería arrancar cerca del offset
+  analógico (≈2.5-3 dB, no -4), y SLOPE 1.6 es plausible de orden de magnitud
+  pero a ajustar. La pieza que manda es el oído + chirimbolo.
+
 ## Siguiente sesión (plan)
 1. **Calibración a oreja en REAPER** con grabaciones vocales reales con
    sibilancia (el usuario aún no tiene buenas señales: conseguirlas primero):
