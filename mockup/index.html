@@ -1,10 +1,10 @@
 <!doctype html>
 <!-- DML-206xqp — maqueta de interfaz (especificacion viva).
-     Geometria MEDIDA sobre la foto del aparato (panel 335 x 1170 px de foto
-     => factor 1.194 px CSS por px de foto; panel CSS 400 x 1400).
-     Abrir en el navegador. Tokens de color en :root.
-     Clase "plate" en <body> (o ?plate en la URL) oculta los widgets dinamicos
-     para exportar solo la placa — ver docs/GUI-METHOD.md. -->
+     Geometria MEDIDA sobre la foto del aparato (factor 1.194 px CSS por px de
+     foto; panel CSS 400 x 1400).
+     Abrir en el navegador: se autoescala para caber en alto (?noscale = 1:1).
+     Tokens de color en :root. Clase "plate" (o ?plate) oculta los widgets
+     dinamicos para exportar la placa — ver docs/GUI-METHOD.md. -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -58,7 +58,7 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
   box-shadow:0 3px 14px rgba(0,0,0,.8), inset 0 0 0 1px var(--panel-edge);
 }
 .s{position:absolute;color:var(--scr);font-weight:700;white-space:nowrap;
-    text-shadow:0 1px 1px rgba(0,0,0,.55)}
+   text-shadow:0 1px 1px rgba(0,0,0,.55)}
 
 /* ---- tornillos de rack ---- */
 .screw{position:absolute;left:50%;transform:translateX(-50%);width:38px;height:38px;border-radius:50%;
@@ -68,12 +68,13 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
   background:linear-gradient(97deg,transparent 43%,var(--screw-slot) 46% 54%,transparent 57%)}
 .screw.t{top:-4px}.screw.b{bottom:-4px}
 
-/* ---- marca (dbx/902 medido: alto ~60px foto, laterales a 18px) ---- */
+/* ---- marca ---- */
 .brand{left:18px;top:14px;font-size:44px;font-weight:800;letter-spacing:-1px}
 .model{right:20px;top:30px;font-size:32px;letter-spacing:.5px}
 
-/* ---- escalera GAIN REDUCTION (medido: nums a x86 der., LEDs centro x105,
-       primer LED y=110, paso 56; texto vertical x~134, paso 31.5) ---- */
+/* ---- escalera GAIN REDUCTION: nums der. x=52..86, LEDs centro x=104,
+       primer LED y=111, paso 56; texto vertical x=133, 17 renglones
+       (15 letras + 2 espacios de palabra) en el mismo hueco ---- */
 .led{position:absolute;width:22px;height:22px;border-radius:50%;
   background:radial-gradient(circle at 38% 32%,var(--led-off-hi) 0 22%,var(--led-off) 55%,var(--led-off-lo) 100%);
   box-shadow:inset 0 1px 2px rgba(255,255,255,.15),inset 0 -2px 3px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.6)}
@@ -81,17 +82,17 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
   background:radial-gradient(circle at 36% 30%,var(--led-on-core) 0 18%,var(--led-on) 52%,#9c1006 100%);
   box-shadow:0 0 14px 4px var(--led-on-glow),0 0 4px rgba(255,140,110,.9)}
 .lnum{position:absolute;font-size:24px;width:34px;text-align:right}
-.vtext{position:absolute;left:133px;top:122px;font-size:26px;line-height:31.5px;
+.vtext{position:absolute;left:131px;top:118px;font-size:26px;line-height:29.6px;
        white-space:pre;text-align:center}
 
-/* ---- IN (jack de escucha, decorativo) e indicador ---- */
-.jack{position:absolute;left:224px;top:106px;width:66px;height:66px;border-radius:50%;
+/* ---- IN: el jack es el conmutador IN/OUT del clon (clic) ---- */
+.jack{position:absolute;left:224px;top:106px;width:66px;height:66px;border-radius:50%;cursor:pointer;
   background:radial-gradient(circle at 50% 44%,#000 0 30%,var(--jack) 48%,var(--jack-rim) 76%,#0a0b0d 100%);
   box-shadow:inset 0 2px 6px rgba(0,0,0,.9),inset 0 1px 2px rgba(255,255,255,.16),0 1px 2px rgba(0,0,0,.6)}
 .in-cap{left:240px;top:216px;font-size:25px}
 .in-led{left:289px;top:214px;width:20px;height:20px}
 
-/* ---- MODE (boton + luz HF ONLY) ---- */
+/* ---- MODE ---- */
 .mode-cap{left:220px;top:372px;font-size:27px}
 .mode-btn{position:absolute;left:219px;top:428px;width:76px;height:76px;border-radius:50%;cursor:pointer;
   background:radial-gradient(circle at 42% 34%,var(--btn-hi) 0 16%,var(--btn-face) 48%,var(--btn-lo) 96%);
@@ -100,32 +101,37 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
 .hf-cap{left:195px;top:540px;font-size:21px;line-height:1.15}
 .hf-led{left:290px;top:540px;width:20px;height:20px}
 
-/* ---- knobs ---- */
+/* ---- knobs: el CUERPO no rota (su gradiente de luz es fijo, la sombra no
+       se mueve); gira solo el rotor con el puntero ---- */
 .knob{position:absolute;border-radius:50%;cursor:ns-resize}
-.knob .ptr{position:absolute;left:50%;width:6px;border-radius:3px;transform:translateX(-50%)}
-/* FREQUENCY: amarillo, centro (210,816) r=55 (medido) */
+.rotor{position:absolute;inset:0;border-radius:50%}
+.rotor .ptr{position:absolute;left:50%;width:6px;border-radius:3px;transform:translateX(-50%)}
+
+/* FREQUENCY: amarillo, centro (210,816) r=55; recorrido 7h..5h = -150..+150 */
 #kf{left:155px;top:761px;width:110px;height:110px;
   background:radial-gradient(circle at 50% 46%,var(--knob-yel) 0 55%,var(--knob-yel-lo) 100%);
   box-shadow:0 5px 12px rgba(0,0,0,.85),inset 0 4px 8px var(--knob-yel-hi),inset 0 -7px 12px rgba(0,0,0,.35)}
 #kf .ptr{top:10%;height:38%;background:#15130c}
-/* ticks FREQUENCY: 5 marcas a r=66..80 del centro (210,816), ancho 4.
-   Cada marca es una "aguja" de 80px con su pivote en el centro del mando;
-   el tramo visible (los 14 px exteriores) se pinta con un gradiente. */
-.tk{position:absolute;left:208px;top:736px;width:4px;height:80px;
-  transform-origin:2px 80px;border-radius:2px;
-  background:linear-gradient(var(--scr) 0 14px,transparent 14px 100%)}
+/* ticks: agujas con pivote en el centro del mando; tramo visible r=66..80 */
+.tkF{position:absolute;left:208px;top:736px;width:4px;height:80px;transform-origin:2px 80px;
+  border-radius:2px;background:linear-gradient(var(--scr) 0 14px,transparent 14px 100%)}
 .f25{left:0;top:660px;font-size:26px;width:100%;text-align:center}
-.f18{left:48px;top:726px;font-size:24px}
-.f4k{left:286px;top:726px;font-size:24px}
-.f08{left:52px;top:846px;font-size:21px}
-.f8k{left:286px;top:846px;font-size:21px}
+.f18{left:62px;top:738px;font-size:23px}
+.f4k{left:282px;top:738px;font-size:23px}
+.f08{left:64px;top:876px;font-size:21px}
+.f8k{left:288px;top:876px;font-size:21px}
 .fcap{left:0;top:902px;font-size:31px;width:100%;text-align:center;letter-spacing:1px}
 .fval{left:0;top:944px;font-size:19px;width:100%;text-align:center;color:var(--scr-dim);font-weight:400}
-/* RANGE: negro, centro (210,1111) r=50; arco NORM a r=71 desde -135° a -60° */
+
+/* RANGE: negro, centro (210,1111) r=50; recorrido -150..+150 con 7 marcas
+       (6 tramos iguales: -150,-100,-50,0,+50,+100,+150); arco NORM = 1er
+       tramo (-150..-100), como en el aparato */
 #kr{left:160px;top:1061px;width:100px;height:100px;
   background:radial-gradient(circle at 50% 42%,var(--knob-blk-hi) 0 26%,var(--knob-blk) 60%,var(--knob-blk-lo) 100%);
   box-shadow:0 5px 12px rgba(0,0,0,.85),inset 0 3px 6px rgba(255,255,255,.20),inset 0 -6px 10px rgba(0,0,0,.55)}
 #kr .ptr{top:9%;height:40%;background:var(--pointer);width:7px}
+.tkR{position:absolute;left:208px;top:1029px;width:4px;height:82px;transform-origin:2px 82px;
+  border-radius:2px;background:linear-gradient(var(--scr) 0 14px,transparent 14px 100%)}
 .normarc{position:absolute;left:121px;top:1022px;width:178px;height:178px}
 .rnorm{left:96px;top:1012px;font-size:23px}
 .r10{left:272px;top:1012px;font-size:23px}
@@ -136,7 +142,6 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
 
 /* ---- pie ---- */
 .deess{left:0;top:1330px;font-size:31px;width:100%;text-align:center;letter-spacing:2px}
-.inout{left:26px;top:1338px;font-size:20px;cursor:pointer;color:var(--led-on)}
 .ver{right:12px;bottom:56px;font-size:13px;color:#55534e;font-weight:400}
 
 /* ---- modo placa sola (export) ---- */
@@ -163,6 +168,7 @@ body.plate .live{display:none!important}
 A
 I
 N
+
 R
 E
 D
@@ -172,32 +178,37 @@ T
 I
 O
 N
-d
+
+D
 B</div>
 
-  <!-- IN / MODE -->
-  <div class="jack"></div>
+  <!-- IN/OUT: el jack se clica para bypass; la luz IN indica procesado -->
+  <div class="jack live" id="jack" title="clic: IN (procesado) / OUT (bypass)"></div>
   <div class="s in-cap">IN</div>
   <div class="led live in-led" id="inLed"></div>
+
+  <!-- MODE -->
   <div class="s mode-cap">MODE</div>
   <div class="mode-btn live" id="modeBtn" title="NORMAL / HF ONLY"></div>
   <div class="s hf-cap">HF<br>ONLY</div>
   <div class="led live hf-led" id="hfLed"></div>
 
-  <!-- FREQUENCY -->
+  <!-- FREQUENCY: ticks 7h(-150) 10h(-52) 12h(0) 2h(52) 5h(150) -->
   <div class="s f25">2.5K</div>
-  <div class="tk" style="transform:rotate(0deg)"></div>
-  <div class="tk" style="transform:rotate(-52deg)"></div>
-  <div class="tk" style="transform:rotate(52deg)"></div>
-  <div class="tk" style="transform:rotate(-104deg)"></div>
-  <div class="tk" style="transform:rotate(104deg)"></div>
-  <div class="knob live" id="kf"><div class="ptr"></div></div>
+  <div class="s f18">1.8K</div>
+  <div class="s f4k">4K</div>
+  <div class="tkF" style="transform:rotate(-150deg)"></div>
+  <div class="tkF" style="transform:rotate(-52deg)"></div>
+  <div class="tkF" style="transform:rotate(0deg)"></div>
+  <div class="tkF" style="transform:rotate(52deg)"></div>
+  <div class="tkF" style="transform:rotate(150deg)"></div>
+  <div class="knob live" id="kf"><div class="rotor"><div class="ptr"></div></div></div>
   <div class="s f08">800Hz</div>
   <div class="s f8k">8KHz</div>
   <div class="s fcap">FREQUENCY</div>
   <div class="s fval live" id="fVal">2.50 kHz</div>
 
-  <!-- RANGE -->
+  <!-- RANGE: 7 marcas (6 tramos), arco NORM = primer tramo -->
   <svg class="normarc" viewBox="0 0 178 178">
     <path id="arc" fill="none" stroke="var(--scr)" stroke-width="9" stroke-linecap="round"/>
   </svg>
@@ -205,12 +216,18 @@ B</div>
   <div class="s r10">10</div>
   <div class="s r0">0dB</div>
   <div class="s r20">20dB</div>
-  <div class="knob live" id="kr"><div class="ptr"></div></div>
+  <div class="tkR" style="transform:rotate(-150deg)"></div>
+  <div class="tkR" style="transform:rotate(-100deg)"></div>
+  <div class="tkR" style="transform:rotate(-50deg)"></div>
+  <div class="tkR" style="transform:rotate(0deg)"></div>
+  <div class="tkR" style="transform:rotate(50deg)"></div>
+  <div class="tkR" style="transform:rotate(100deg)"></div>
+  <div class="tkR" style="transform:rotate(150deg)"></div>
+  <div class="knob live" id="kr"><div class="rotor"><div class="ptr"></div></div></div>
   <div class="s rcap">RANGE</div>
-  <div class="s rval live" id="rVal">6.0 dB</div>
+  <div class="s rval live" id="rVal">3.0 dB</div>
 
   <div class="s deess">DE-ESSER</div>
-  <div class="s inout live" id="byBtn" title="IN/OUT (bypass)">IN</div>
   <div class="s ver">0.1.0</div>
 </div>
 
@@ -220,32 +237,32 @@ B</div>
   <button id="sigBtn">simular señal</button>
   <button id="plateBtn">ver solo placa (export)</button>
   <p>knobs: arrastre vertical (o rueda)<br>doble clic = valor de fábrica<br>
-     MODE y IN/OUT: clic</p>
+     MODE: clic · jack IN: clic = bypass</p>
 </div>
 
 <script>
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const LED_DB=[1,2,3,4,6,8,10,12,15,20];
-// escalera: nums der. en x=52..86, LEDs centrados en x=105, y=110 paso 56
 const lad=$("#ladder");
 LED_DB.forEach((d,i)=>{
   const n=document.createElement("div"); n.className="s lnum";
   n.style.cssText=`left:52px;top:${100+i*56}px`; n.textContent=d; lad.appendChild(n);
   const l=document.createElement("div"); l.className="led live"; l.dataset.db=d;
-  l.style.cssText=`left:${94}px;top:${111+i*56}px;width:20px;height:20px`; lad.appendChild(l);
+  l.style.cssText=`left:94px;top:${111+i*56}px;width:20px;height:20px`; lad.appendChild(l);
 });
 
-const DEF={f:2500,r:6,m:0,b:0};
+const DEF={f:2500,r:3,m:0,b:0};
 let S={...DEF}, sig=true;
 const nf=f=>(Math.log(f)-Math.log(800))/(Math.log(8000)-Math.log(800));
 const lf=n=>Math.exp(Math.log(800)+n*(Math.log(8000)-Math.log(800)));
-const rot=(el,n)=>el.style.transform=`rotate(${-135+270*n}deg)`;
+// recorrido -150..+150 (7h..5h)
+const rot=(el,n)=>el.querySelector(".rotor").style.transform=`rotate(${-150+300*n}deg)`;
 
-// arco NORM: del min (-135°) al NORM_MAX (8/20 => -135+270*0.4=-27°), r=80
+// arco NORM: del min (-150deg) al final del 1er tramo (-100deg), r=80
 {
-  const a0=-135-90, a1=-27-90, R=80, c=89, d=Math.PI/180;
+  const a0=(-150-90)*Math.PI/180, a1=(-100-90)*Math.PI/180, R=80, c=89;
   $("#arc").setAttribute("d",
-    `M ${c+R*Math.cos(a0*d)} ${c+R*Math.sin(a0*d)} A ${R} ${R} 0 0 1 ${c+R*Math.cos(a1*d)} ${c+R*Math.sin(a1*d)}`);
+    `M ${c+R*Math.cos(a0)} ${c+R*Math.sin(a0)} A ${R} ${R} 0 0 1 ${c+R*Math.cos(a1)} ${c+R*Math.sin(a1)}`);
 }
 
 function render(){
@@ -254,11 +271,8 @@ function render(){
   $("#rVal").textContent=S.r.toFixed(1)+" dB";
   $("#hfLed").classList.toggle("on",S.m>0.5);
   $("#inLed").classList.toggle("on",sig&&S.b<0.5);
-  $("#byBtn").textContent=S.b>0.5?"OUT":"IN";
-  $("#byBtn").style.color=S.b>0.5?"var(--scr-dim)":"var(--led-on)";
   const gr=+$("#gr").value;
-  $$(".ladder .led, #ladder .led").forEach(l=>
-    l.classList.toggle("on", S.b<0.5 && gr>=+l.dataset.db));
+  $$("#ladder .led").forEach(l=>l.classList.toggle("on", S.b<0.5 && gr>=+l.dataset.db));
 }
 function drag(el,gn,sn){
   let y0=null,v0=0;
@@ -272,11 +286,17 @@ drag($("#kr"),()=>S.r/20,n=>S.r=n*20);
 $("#kf").addEventListener("dblclick",()=>{S.f=DEF.f;render()});
 $("#kr").addEventListener("dblclick",()=>{S.r=DEF.r;render()});
 $("#modeBtn").onclick=()=>{S.m=S.m?0:1;render()};
-$("#byBtn").onclick=()=>{S.b=S.b?0:1;render()};
+$("#jack").onclick=()=>{S.b=S.b?0:1;render()};
 $("#gr").oninput=render;
 $("#sigBtn").onclick=()=>{sig=!sig;render()};
 $("#plateBtn").onclick=()=>document.body.classList.toggle("plate");
 if(location.search.includes("plate"))document.body.classList.add("plate");
+// autoescala para que el panel quepa en alto (50% ≈ ideal en pantallas tipicas)
+if(!location.search.includes("noscale")){
+  const fit=Math.min(1,(innerHeight-70)/1450);
+  document.body.style.zoom=fit.toFixed(3);
+  addEventListener("resize",()=>document.body.style.zoom=Math.min(1,(innerHeight-70)/1450).toFixed(3));
+}
 // params de estado para capturas comparables: ?gr=20&mode=1&b=1&f=4000&r=12&nosig
 { const q=new URLSearchParams(location.search);
   if(q.has("gr"))$("#gr").value=+q.get("gr");
