@@ -8,27 +8,12 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# Placa de fondo: el PNG exportado del mockup se incrusta en el binario como
-# array C (build/plate_png.h). Regenerar el PNG: tools/export_plate.sh.
-add_custom_command(
-  OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/plate_png.h
-  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py
-          ${CMAKE_CURRENT_SOURCE_DIR}/src/assets/plate.png
-          ${CMAKE_CURRENT_BINARY_DIR}/plate_png.h g_plate_png
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/assets/plate.png
-          ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py
-  COMMENT "incrustando placa plate.png")
-add_custom_target(plate_hdr
-  DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/plate_png.h)
-
 add_library(dml206xqp SHARED
   src/plugin.cpp
   src/gui.cpp
 )
-add_dependencies(dml206xqp plate_hdr)
 target_include_directories(dml206xqp PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party/clap/include
-  ${CMAKE_CURRENT_BINARY_DIR}
 )
 set_target_properties(dml206xqp PROPERTIES
   PREFIX ""
