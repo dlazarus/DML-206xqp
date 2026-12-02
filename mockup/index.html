@@ -243,7 +243,7 @@ B</div>
   <div class="tkR" style="transform:rotate(150deg)"></div>
   <div class="knob live" id="kr"><div class="rotor"><div class="ptr"></div></div></div>
   <div class="s rcap">RANGE</div>
-  <div class="s rval live" id="rVal">3.0 dB</div>
+  <div class="s rval live" id="rVal">6.7 dB</div>
 
   <div class="s deess">DE-ESSER</div>
   <div class="s ver">0.1.0</div>
@@ -269,7 +269,8 @@ LED_DB.forEach((d,i)=>{
   l.style.cssText=`left:94px;top:${111+i*56}px;width:20px;height:20px`; lad.appendChild(l);
 });
 
-const DEF={f:2500,r:3,m:0,b:0};
+/* de fabrica: RANGE en la 3a marca = 20/3 = 6.67 dB (centro de la cuena NORM) */
+const DEF={f:2500,r:20/3,m:0,b:0};
 let S={...DEF}, sig=true;
 const nf=f=>(Math.log(f)-Math.log(800))/(Math.log(8000)-Math.log(800));
 const lf=n=>Math.exp(Math.log(800)+n*(Math.log(8000)-Math.log(800)));
