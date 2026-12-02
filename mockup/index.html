@@ -84,34 +84,24 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
 .vtext{position:absolute;left:131px;top:118px;font-size:26px;line-height:29.6px;
        white-space:pre;text-align:center}
 
-/* ---- botones IN (jack/conmutador) y MODE: DOS dibujos, apretado/suelto,
-       con transicion. Suelto = cupula brillante con sombra proyectada
-       (relieve); apretado = aro mas alto y copa hundida (luz invertida). ---- */
-.btn{position:absolute;border-radius:50%;cursor:pointer;transition:all .18s ease}
-.btn .cap{position:absolute;border-radius:50%;inset:0;transition:all .18s ease}
-/* suelto */
-.btn.up{box-shadow:0 5px 9px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.8)}
-.btn.up .cap{
-  background:radial-gradient(circle at 50% 42%,var(--btn-up-hi) 0 14%,var(--btn-up-face) 52%,var(--btn-up-lo) 100%);
-  box-shadow:inset 0 3px 4px rgba(255,255,255,.30),inset 0 -5px 8px rgba(0,0,0,.65);
-}
-/* apretado: la copa baja 3px, la luz cae al reves y la sombra se retira */
-.btn.dn{box-shadow:0 2px 4px rgba(0,0,0,.7)}
-.btn.dn .cap{
-  transform:translateY(3px);
-  background:radial-gradient(circle at 50% 62%,var(--btn-dn-face) 0 42%,var(--btn-dn-lo) 100%);
-  box-shadow:inset 0 4px 7px rgba(0,0,0,.85),inset 0 1px 2px rgba(0,0,0,.9),inset 0 -1px 2px rgba(255,255,255,.10);
-}
-/* el "aro" que queda visible alrededor de la copa hundida */
+/* ---- botones IN (jack/conmutador) y MODE: MISMO dibujo para los dos.
+   Dos circulos REALMENTE concentricos: todos los gradientes radiales van a
+   50% 50% (la luz no descentra el borde). Aro exterior + circulo interior
+   algo mas pequeno (inset 9). Suelto/apretado con transicion: apretado
+   oscurece el aro y baja la copa 2px. ---- */
+.btn{position:absolute;border-radius:50%;cursor:pointer;transition:all .18s ease;
+  box-shadow:0 4px 8px rgba(0,0,0,.8)}
 .btn::before{content:"";position:absolute;border-radius:50%;inset:0;transition:all .18s ease;
-  background:radial-gradient(circle at 50% 40%,#4c4e55 0 60%,#26272c 100%);
-  box-shadow:inset 0 2px 3px rgba(255,255,255,.18)}
-.btn.up::before{inset:0}
-.btn.dn::before{inset:0;filter:brightness(.55)}
+  background:radial-gradient(circle at 50% 50%,#484a51 0 62%,#2b2d33 84%,#101114 100%);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.18),inset 0 -2px 4px rgba(0,0,0,.6)}
+.btn .cap{position:absolute;border-radius:50%;inset:9px;transition:all .18s ease;
+  background:radial-gradient(circle at 50% 50%,#000 0 46%,#191c20 66%,#40434a 100%);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.95),inset 0 -1px 2px rgba(255,255,255,.10)}
+.btn.dn::before{filter:brightness(.6)}
+.btn.dn .cap{transform:translateY(2px);
+  background:radial-gradient(circle at 50% 50%,#000 0 50%,#111317 72%,#2a2d33 100%)}
 
 #jack{left:224px;top:106px;width:66px;height:66px}
-#jack .cap{inset:6px;background:radial-gradient(circle at 50% 46%,#000 0 42%,#1a1c20 62%,#3c3f45 100%)}
-.btn.dn#jack .cap{background:radial-gradient(circle at 50% 46%,#000 0 48%,#101215 70%,#232528 100%)}
 .in-cap{left:240px;top:216px;font-size:25px}
 .in-led{left:289px;top:214px;width:20px;height:20px}
 
@@ -283,10 +273,11 @@ const nf=f=>(Math.log(f)-Math.log(800))/(Math.log(8000)-Math.log(800));
 const lf=n=>Math.exp(Math.log(800)+n*(Math.log(8000)-Math.log(800)));
 const rot=(el,n)=>el.querySelector(".rotor").style.transform=`rotate(${-150+300*n}deg)`;
 
-// cuena NORM: sector entre -150deg y -100deg (PRIMER tramo = 0..3.3 dB),
-// de r=51 (borde de la perilla) a r=88 respecto al centro (100,100) del svg
+// arco NORM: banda de 4px (grosor de las marcas) centrada en la 2a marca
+// (-100deg), recorre un tramo: -125deg..-75deg, radio 66..70 (las puntas de
+// las marcas llegan a r=65) respecto al centro (100,100) del svg
 {
-  const d=Math.PI/180,a0=(-150-90)*d,a1=(-100-90)*d,c=100,R0=51,R1=88;
+  const d=Math.PI/180,a0=(-125-90)*d,a1=(-75-90)*d,c=100,R0=66,R1=70;
   const P=(a,r)=>`${c+r*Math.cos(a)} ${c+r*Math.sin(a)}`;
   $("#arc").setAttribute("d",`M ${P(a0,R0)} L ${P(a0,R1)} A ${R1} ${R1} 0 0 1 ${P(a1,R1)} L ${P(a1,R0)} A ${R0} ${R0} 0 0 0 ${P(a0,R0)} Z`);
 }
