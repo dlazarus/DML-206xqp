@@ -162,10 +162,10 @@ void paint_ui(cairo_t *cr, const double v[P_COUNT], double grDb, bool inPresent)
     text(cr, b, KNOBS[0].cx, KNOBS[0].cy + 62, 8, COL_DIM, true); }
 
   // mando RANGE (arco NORM como en el aparato)
-  double rn = v[P_RANGE] / 20.0;
+  double rn = rangeDbToNorm(v[P_RANGE]);   // escala por tramos (no lineal)
   // arco blanco NORM del 0 al NORM_MAX (por encima del cuerpo, a la izquierda)
   double a0 = (knobAngle(0) - 90) * M_PI / 180.0;
-  double a1 = (knobAngle(RANGE_NORM_MAX / 20.0) - 90) * M_PI / 180.0;
+  double a1 = (knobAngle(rangeDbToNorm(RANGE_NORM_MAX)) - 90) * M_PI / 180.0;
   cairo_set_line_width(cr, 4.5);
   cairo_set_source_rgb(cr, 0.85, 0.85, 0.85);
   cairo_new_path(cr);
@@ -241,11 +241,13 @@ struct Editor::Impl {
   // normalizado del param para el arrastre
   double norm(int pid) {
     if (pid == P_FREQ) return freqNorm(val(P_FREQ));
+    if (pid == P_RANGE) return rangeDbToNorm(val(P_RANGE));
     return (val(pid) - PARAM_DEFS[pid].min) / (PARAM_DEFS[pid].max - PARAM_DEFS[pid].min);
   }
   void setNorm(int pid, double n) {
     if (n < 0) n = 0; if (n > 1) n = 1;
     if (pid == P_FREQ) setVal(P_FREQ, freqFromNorm(n));
+    else if (pid == P_RANGE) setVal(P_RANGE, rangeNormToDb(n));
     else setVal(pid, PARAM_DEFS[pid].min + n * (PARAM_DEFS[pid].max - PARAM_DEFS[pid].min));
   }
 

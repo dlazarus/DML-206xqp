@@ -243,7 +243,7 @@ B</div>
   <div class="tkR" style="transform:rotate(150deg)"></div>
   <div class="knob live" id="kr"><div class="rotor"><div class="ptr"></div></div></div>
   <div class="s rcap">RANGE</div>
-  <div class="s rval live" id="rVal">6.7 dB</div>
+  <div class="s rval live" id="rVal">5.0 dB</div>
 
   <div class="s deess">DE-ESSER</div>
   <div class="s ver">0.1.0</div>
@@ -269,8 +269,13 @@ LED_DB.forEach((d,i)=>{
   l.style.cssText=`left:94px;top:${111+i*56}px;width:20px;height:20px`; lad.appendChild(l);
 });
 
-/* de fabrica: RANGE en la 3a marca = 20/3 = 6.67 dB (centro de la cuena NORM) */
-const DEF={f:2500,r:20/3,m:0,b:0};
+/* de fabrica: RANGE en la 3a marca = 5 dB (centro de la cuena NORM) */
+const DEF={f:2500,r:5,m:0,b:0};
+/* escala NO lineal del RANGE (fiel al frontal): marcas 1..5 = 0..10 dB
+   (2.5/tramo), marcas 5..7 = 10..20 dB (5/tramo). n = fraccion de recorrido */
+const RMARKS=[0,2.5,5,7.5,10,15,20];
+const rn2v=n=>{n=Math.min(1,Math.max(0,n));const s=Math.min(5,Math.floor(n*6)),f=n*6-s;return RMARKS[s]+f*(RMARKS[s+1]-RMARKS[s])};
+const rv2n=v=>{v=Math.min(20,Math.max(0,v));for(let s=0;s<6;s++)if(v<=RMARKS[s+1])return (s+(v-RMARKS[s])/(RMARKS[s+1]-RMARKS[s]))/6;return 1};
 let S={...DEF}, sig=true;
 const nf=f=>(Math.log(f)-Math.log(800))/(Math.log(8000)-Math.log(800));
 const lf=n=>Math.exp(Math.log(800)+n*(Math.log(8000)-Math.log(800)));
@@ -286,7 +291,7 @@ const rot=(el,n)=>el.querySelector(".rotor").style.transform=`rotate(${-150+300*
 }
 
 function render(){
-  rot($("#kf"),nf(S.f)); rot($("#kr"),S.r/20);
+  rot($("#kf"),nf(S.f)); rot($("#kr"),rv2n(S.r));
   $("#fVal").textContent=(S.f>=1000?(S.f/1000).toFixed(2)+" kHz":Math.round(S.f)+" Hz");
   $("#rVal").textContent=S.r.toFixed(1)+" dB";
   $("#hfLed").classList.toggle("on",S.m>0.5);
@@ -305,7 +310,7 @@ function drag(el,gn,sn){
   el.addEventListener("wheel",e=>{sn(Math.min(1,Math.max(0,gn()-Math.sign(e.deltaY)*0.02)));render();e.preventDefault()},{passive:false});
 }
 drag($("#kf"),()=>nf(S.f),n=>S.f=lf(n));
-drag($("#kr"),()=>S.r/20,n=>S.r=n*20);
+drag($("#kr"),()=>rv2n(S.r),n=>S.r=rn2v(n));
 $("#kf").addEventListener("dblclick",()=>{S.f=DEF.f;render()});
 $("#kr").addEventListener("dblclick",()=>{S.r=DEF.r;render()});
 $("#modeBtn").onclick=()=>{S.m=S.m?0:1;render()};
