@@ -1,0 +1,116 @@
+# RESEARCH — DML-206xqp (de-esser)
+
+Investigación sobre el de-esser clásico en el que nos inspiramos (módulo de
+1/2 U de rakrack de los años 90). Este documento es **resumen propio**: las
+fuentes y fotos de terceros viven en `docs/ref/` (fuera de git por
+`.gitignore`).
+
+## Fuente principal: manual de operación oficial (Harman/dbx, doc. 18-2015-B, 1996)
+
+Obtenido de `adn.harmanpro.com` (en `docs/ref/902 Owners Manual.pdf`). Datos
+textuales del manual y su interpretación para el port:
+
+### Principio de funcionamiento ("Log-Domain Processing")
+
+- El aparato **compara en dB** el nivel de la porción aguda contra el nivel de
+  banda completa de la señal. "When the high frequency level is excessive
+  relative to the full bandwidth level, the 902 will de-ess."
+- Al trabajar en dB respecto de la propia señal, **no hay umbral que ajustar**:
+  "de-essing of signals which change in level by as much as 60 dB"; opera
+  uniformemente de −40 dBu a +24 dBu.
+- Detección **RMS** (detectores de nivel RMS patentados): "sense level on the
+  same basis as the human ear".
+
+### Crossover / filtro
+
+- Filtro de separación HF/total: **2 polos, Butterworth ("maximally flat"),
+  12 dB/octave, "phase coherent"**, ajustable **800 Hz…8 kHz** con el mando
+  FREQUENCY.
+- Para voz: mando en la posición de las 12 en punto ≈ **2.5 kHz**.
+
+### Modos
+
+- **NORMAL** (banda ancha): la reducción afecta a **todo el ancho de banda**
+  (un VCA sobre la señal completa). Es el modo de uso con voz.
+- **HF ONLY**: la reducción afecta **solo a las altas frecuencias** (por
+  encima del crossover). El manual lo orienta a "de-edging" y "de-clicking"
+  de material instrumental (p. ej. púa de guitarra).
+
+### RANGE
+
+- Atenuación máxima **0…20 dB**. En voz, dejar el mando en la **región NORMAL**
+  (zona inferior del recorrido, arco blanco del frontal). Pasarla "traga"
+  excesivamente las sibilancias ("swallowed").
+- El aparato es efectivamente inaudible en de-essing normal: la reducción
+  correcta hace que las eses suenen *normales*, no apagadas.
+
+### Tiempo (spec del manual, página 5)
+
+- **Ataque program-dependent**: 2 ms para 10 dB sobre umbral, 600 µs para
+  20 dB sobre umbral (para alcanzar 63 % de la reducción).
+- **Liberación (Release): 925 dB/s.**
+- VCA dbx: ganancia lineal en dB, **−100…+40 dB con 1 % de precisión**;
+  CV de control 50 mV/dB (referencia: el control de ganancia es lineal en log).
+
+### Frontal
+
+- Columna LED de ganancia de reducción: **1, 2, 3, 4, 6, 8, 10, 12, 15, 20 dB**
+  ("expanded scale metering").
+- Luz **IN** (señal procesada en línea) y luz **HF ONLY**.
+- Interruptor **IN/OUT** (bypass duro, cablea la entrada directo a la salida;
+  "introduces no noise into the signal path when it is switched").
+
+### Resto de specs (contexto)
+
+- Respuesta 20 Hz–20 kHz (+0/−3 dB); distorsión típica 0.008 % @ 1 kHz;
+  rango dinámico 115 dB; ganancia unity; entrada 20 kΩ balanceada.
+
+## Interpretación de diseño para el port
+
+1. **Split coherente**: LP = Butterworth 2º orden en fc; la rama HF se toma
+   como `HP = todo-paso2(fc) − LP` (suma LP+HP = todo-pasos ⇒ "phase coherent",
+   sin sumas en contrafase al re-mezclar en HF ONLY).
+2. **Detectores tipo RMS en dominio log**: media de un polo de la energía de
+   la banda (HF sobre suma mono de la rama HP; total sobre la suma mono),
+   convertida a dB; constante ~10 ms (a calibrar: el detector RMS de dbx
+   promedia como el oído; el ataque rápido lo pone el suavizado de GR, no el
+   detector).
+3. **Relación** Δ = (HF_dB − Full_dB). Con voz normal Δ ≈ −15 dB; con
+   sibilancia Δ ≈ 0. Reducción objetivo: `GR = clamp((Δ − THR)·SLOPE, 0, RANGE)`
+   con THR/SLOPE calibrables (esqueleto actual: THR=−4 dB, SLOPE=1.6).
+4. **Suavizado asimétrico de GR**: ataque 2 ms→600 µs según el exceso
+   (10→20 dB), release 925 dB/s lineal en dB (como el VCA real).
+5. **Aplicación**: NORMAL → ganancia (lineal en dB) sobre toda la señal;
+   HF ONLY → ganancia solo sobre la rama HP y suma con la LP intacta.
+
+## Extras del aparato NO portados (decisión: sin extras)
+
+- CV in/out (50 mV/dB), bypass trasero con re-cableo balanceado, entradas de
+  rakrack (F900A/FS900). El bypass del plugin es electrónico con rampa (el
+  del aparato es un conmutador hard-wired que además reconfigura la masa de
+  salida).
+
+## Fuentes (enlaces; no incrustar material ajeno en git)
+
+- Manual de operación oficial (PDF, Harman ADN):
+  `https://adn.harmanpro.com/product_documents/documents/502_1323992524/902%20Owners%20Manual_original.pdf`
+- Página de soporte del producto (descargas, firmware nada): `dbxpro.com` → producto 502.
+- Hilos de groupdiy sobre la circuitería y clones (detector RMS dbx, adaptaciones
+  con THAT43xx): threads "dbx902 anyone know much about the dbx rms module" (2008),
+  "xs902 de-esser first prototype" (2009) y "dbx 902 de-esser" (2018).
+- Artículo "View from the bench: de-esser" (Andy Szikla, Audio Technology, 2018):
+  contexto de cómo funciona un de-esser con refinamientos modernos.
+- Catálogo dbx 900 series (1983, Preservation Sound): contexto de la familia.
+
+## Fotos de referencia (SOLO disco, `docs/ref/`, nunca en git)
+
+- `dbx-902-de-esser-900-series-module-4-1.jpg` (foto del aparato, RetroSonic).
+- `productimage-...webp` (captura del plugin comercial Lindell 902: el panel
+  izquierdo replica el frontal del aparato; sus paneles centrales/derechos son
+  extras modernos que NO portamos).
+
+## Pendiente de investigar (fases siguientes)
+
+- Detalles del detector RMS dbx (constantes de promediado) vía groupdiy/Esquemáticas si aparecen.
+- Curva real NORM del RANGE (¿pendiente y "zona" exactas?): se ajustará a oído con señales reales.
+- ¿El 902 añade realce al re-mezclar en HF ONLY? El manual no lo dice: asumir no.

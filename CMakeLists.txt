@@ -1,0 +1,56 @@
+cmake_minimum_required(VERSION 3.16)
+project(dml206xqpclap CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+add_library(dml206xqp SHARED
+  src/plugin.cpp
+  src/gui.cpp
+)
+target_include_directories(dml206xqp PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/third_party/clap/include
+)
+set_target_properties(dml206xqp PROPERTIES
+  PREFIX ""
+  SUFFIX ".clap"
+  C_VISIBILITY_PRESET hidden
+  CXX_VISIBILITY_PRESET hidden
+  VISIBILITY_INLINES_HIDDEN ON
+)
+target_compile_options(dml206xqp PRIVATE -O2 -fPIC)
+target_link_libraries(dml206xqp PRIVATE X11 cairo m pthread dl)
+
+# Mini-host de pruebas (dlopen + proceso + render PNG de la GUI)
+add_executable(clap_host_test test/host.cpp)
+target_include_directories(clap_host_test PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/third_party/clap/include
+)
+target_compile_features(clap_host_test PRIVATE cxx_std_17)
+target_link_libraries(clap_host_test PRIVATE dl m pthread)
+
+# Probe: sin clics al conmutar modo/bypass/barra de frecuencia
+add_executable(probe_clicks test/probe_clicks.cpp)
+target_include_directories(probe_clicks PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(probe_clicks PRIVATE cxx_std_17)
+target_compile_options(probe_clicks PRIVATE -O2)
+target_link_libraries(probe_clicks PRIVATE m)
+
+# Probe: respuesta del de-esser (GR vs RANGE, HF ONLY respeta graves)
+add_executable(probe_response test/probe_response.cpp)
+target_include_directories(probe_response PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(probe_response PRIVATE cxx_std_17)
+target_compile_options(probe_response PRIVATE -O2)
+target_link_libraries(probe_response PRIVATE m)
+
+# make install-clap  -> copia a ~/.clap
+add_custom_target(install-clap
+  COMMAND ${CMAKE_COMMAND} -E make_directory $ENV{HOME}/.clap
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          $<TARGET_FILE:dml206xqp> $ENV{HOME}/.clap/dml206xqp.clap
+  DEPENDS dml206xqp
+)

@@ -1,0 +1,14 @@
+# Artefactos de compilacion
+build/
+
+# Referencias de terceros (fotos del aparato real, manuales ajenos, capturas
+# de plugins comerciales): SOLO en disco, NUNCA en el historial de git.
+# El repo quiere publicarse limpio desde el primer dia.
+docs/ref/
+
+# Capturas sueltas del mockup
+mockup/shot*.png
+
+# PNGs generados por los tests
+*.tmp.png
+third_party/

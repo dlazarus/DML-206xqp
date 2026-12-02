@@ -1,0 +1,50 @@
+# DML-206xqp
+
+> **Trabajo en curso (repo privado).** Plugin CLAP de audio para Linux: un
+> **de-esser** inspirado en el clásico módulo de-esser de rakrack de los 90
+> del que toma su arquitectura (procesado en dominio log, comparación del
+> nivel agudo contra el de banda completa en dB, sin control de umbral).
+> No está afiliado, autorizado ni respaldado por ningún fabricante; las
+> marcas citadas en `docs/` pertenecen a sus propietarios.
+
+## Controles (los del aparato original, sin extras)
+
+- **FREQUENCY** — 800 Hz…8 kHz: punto de división entre la parte "aguda" y el
+  resto, para la comparación del detector. 2 polos, 12 dB/oct, coherente en fase.
+- **RANGE** — 0…20 dB de atenuación máxima; la zona NORM (arco blanco) es la
+  región de uso normal con voz.
+- **MODE** — NORMAL (reducción de banda ancha) / HF ONLY (solo la banda aguda;
+  los graves no se oscurecen).
+- Columna de LEDs **GAIN REDUCTION** (1…20 dB), luz **IN**, luz **HF ONLY**.
+
+## Compilar
+
+Dependencias (Arch): `cmake gcc cairo libx11 pkg-config`
+(Debian/Ubuntu: `build-essential cmake libcairo2-dev libx11-dev pkg-config`).
+
+```bash
+./build.sh           # build/dml206xqp.clap + mini-host de pruebas
+./build.sh install   # además copia a ~/.clap/
+```
+
+El mini-host (`build/clap_host_test`) ejecuta la batería de checks (params,
+GR, HF ONLY, bypass, estado, render de GUI a PNG) y debe terminar con
+`RESULTADO: TODO OK`.
+
+`test/probe_response` imprime tablas de reducción de ganancia;
+`test/probe_clicks` verifica que conmutar modo/bypass/frecuencia no produce
+clics.
+
+## Estructura
+
+- `src/dsp.h` — el DSP del de-esser (split Butterworth 2º + todo-paso
+  complementario, detectores tipo RMS en dB, VCA lineal en dB).
+- `src/gui.cpp` — interfaz X11/Cairo (vectorial; la placa estática se
+  exportará del mockup HTML — ver `docs/GUI-METHOD.md`).
+- `src/plugin.cpp` — la «glue» CLAP (params, state, gui, audio-ports).
+- `test/` — mini-host y probes.
+- `docs/` — investigación, método GUI y plan.
+
+Las referencias de terceros (fotos, manuales) viven en `docs/ref/`, que está
+en `.gitignore`: el historial de git se mantiene limpio desde el primer día
+para poder publicar el repo más adelante sin reescrituras.
