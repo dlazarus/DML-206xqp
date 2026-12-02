@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- DML-206xqp — maqueta de interfaz (especificacion viva).
-     Geometria MEDIDA sobre la foto del aparato. El panel CSS es 400x1400
-     (factor ~1.17 px CSS por px de foto).
+     Geometria MEDIDA sobre la foto del aparato (factor 1.194 px CSS por px de
+     foto; panel CSS 400 x 1400).
      Abrir en el navegador: se autoescala para caber en alto (?noscale = 1:1).
      Tokens de color en :root. Clase "plate" (o ?plate) oculta los widgets
      dinamicos para exportar la placa — ver docs/GUI-METHOD.md. -->
@@ -28,15 +28,14 @@
   --led-off-hi: #8a2a20;
   --led-off-lo: #3c0d08;
   /* ---------- mecanica ---------- */
-  --btn-up-hi: #6a6c73;
-  --btn-up-face: #3a3c42;
-  --btn-up-lo: #17181c;
-  --btn-dn-hi: #101114;
-  --btn-dn-face: #212328;
-  --btn-dn-lo: #0a0b0d;
-  --knob-yel: #f2d441;
-  --knob-yel-hi: #fbed9a;
-  --knob-yel-lo: #c9a71e;
+  --jack: #0b0c0e;
+  --jack-rim: #34363c;
+  --btn-face: #232529;
+  --btn-hi: #4a4c52;
+  --btn-lo: #0b0c0e;
+  --knob-yel: #e9c73b;
+  --knob-yel-hi: #f7e98f;
+  --knob-yel-lo: #9c7c0d;
   --knob-blk: #2e3036;
   --knob-blk-hi: #585a61;
   --knob-blk-lo: #131417;
@@ -73,7 +72,9 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
 .brand{left:18px;top:14px;font-size:44px;font-weight:800;letter-spacing:-1px}
 .model{right:20px;top:30px;font-size:32px;letter-spacing:.5px}
 
-/* ---- escalera GAIN REDUCTION ---- */
+/* ---- escalera GAIN REDUCTION: nums der. x=52..86, LEDs centro x=104,
+       primer LED y=111, paso 56; texto vertical x=133, 17 renglones
+       (15 letras + 2 espacios de palabra) en el mismo hueco ---- */
 .led{position:absolute;width:22px;height:22px;border-radius:50%;
   background:radial-gradient(circle at 38% 32%,var(--led-off-hi) 0 22%,var(--led-off) 55%,var(--led-off-lo) 100%);
   box-shadow:inset 0 1px 2px rgba(255,255,255,.15),inset 0 -2px 3px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.6)}
@@ -84,103 +85,60 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
 .vtext{position:absolute;left:131px;top:118px;font-size:26px;line-height:29.6px;
        white-space:pre;text-align:center}
 
-/* ---- botones IN (jack/conmutador) y MODE: DOS dibujos, apretado/suelto,
-       con transicion. Suelto = cupula brillante con sombra proyectada
-       (relieve); apretado = aro mas alto y copa hundida (luz invertida). ---- */
-.btn{position:absolute;border-radius:50%;cursor:pointer;transition:all .18s ease}
-.btn .cap{position:absolute;border-radius:50%;inset:0;transition:all .18s ease}
-/* suelto */
-.btn.up{box-shadow:0 5px 9px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.8)}
-.btn.up .cap{
-  background:radial-gradient(circle at 50% 42%,var(--btn-up-hi) 0 14%,var(--btn-up-face) 52%,var(--btn-up-lo) 100%);
-  box-shadow:inset 0 3px 4px rgba(255,255,255,.30),inset 0 -5px 8px rgba(0,0,0,.65);
-}
-/* apretado: la copa baja 3px, la luz cae al reves y la sombra se retira */
-.btn.dn{box-shadow:0 2px 4px rgba(0,0,0,.7)}
-.btn.dn .cap{
-  transform:translateY(3px);
-  background:radial-gradient(circle at 50% 62%,var(--btn-dn-face) 0 42%,var(--btn-dn-lo) 100%);
-  box-shadow:inset 0 4px 7px rgba(0,0,0,.85),inset 0 1px 2px rgba(0,0,0,.9),inset 0 -1px 2px rgba(255,255,255,.10);
-}
-/* el "aro" que queda visible alrededor de la copa hundida */
-.btn::before{content:"";position:absolute;border-radius:50%;inset:0;transition:all .18s ease;
-  background:radial-gradient(circle at 50% 40%,#4c4e55 0 60%,#26272c 100%);
-  box-shadow:inset 0 2px 3px rgba(255,255,255,.18)}
-.btn.up::before{inset:0}
-.btn.dn::before{inset:0;filter:brightness(.55)}
-
-#jack{left:224px;top:106px;width:66px;height:66px}
-#jack .cap{inset:6px;background:radial-gradient(circle at 50% 46%,#000 0 42%,#1a1c20 62%,#3c3f45 100%)}
-.btn.dn#jack .cap{background:radial-gradient(circle at 50% 46%,#000 0 48%,#101215 70%,#232528 100%)}
+/* ---- IN: el jack es el conmutador IN/OUT del clon (clic) ---- */
+.jack{position:absolute;left:224px;top:106px;width:66px;height:66px;border-radius:50%;cursor:pointer;
+  background:radial-gradient(circle at 50% 44%,#000 0 30%,var(--jack) 48%,var(--jack-rim) 76%,#0a0b0d 100%);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.9),inset 0 1px 2px rgba(255,255,255,.16),0 1px 2px rgba(0,0,0,.6)}
 .in-cap{left:240px;top:216px;font-size:25px}
 .in-led{left:289px;top:214px;width:20px;height:20px}
 
+/* ---- MODE ---- */
 .mode-cap{left:220px;top:372px;font-size:27px}
-#modeBtn{left:219px;top:428px;width:76px;height:76px}
+.mode-btn{position:absolute;left:219px;top:428px;width:76px;height:76px;border-radius:50%;cursor:pointer;
+  background:radial-gradient(circle at 42% 34%,var(--btn-hi) 0 16%,var(--btn-face) 48%,var(--btn-lo) 96%);
+  box-shadow:0 3px 8px rgba(0,0,0,.85),inset 0 2px 3px rgba(255,255,255,.22),inset 0 -4px 7px rgba(0,0,0,.7)}
+.mode-btn:active{transform:translateY(1px)}
 .hf-cap{left:195px;top:540px;font-size:21px;line-height:1.15}
 .hf-led{left:290px;top:540px;width:20px;height:20px}
 
-/* ---- knobs: el CUERPO no rota; gira solo el rotor con el puntero.
-       Como el aparato: manga moleteada oscura + capa interior; los ticks
-       "chocan" contra la perilla (r interior = borde de la manga). ---- */
-/* Cuerpo del mando = manga moleteada (dientes finos que se desvanecen hacia
-   el centro) + anillo oscuro de union; la COPA va por encima cubriendo casi
-   todo el cuerpo — como en el aparato, donde el moleteado solo se ve como un
-   borde dentado alrededor de la copa. La luz de la copa es FIJA (no rota). */
-.knob{position:absolute;border-radius:50%;cursor:ns-resize;
-  background:
-    repeating-conic-gradient(#43444b 0deg 5deg, #26272c 5deg 10deg),
-    radial-gradient(circle,#3c3d43 0 70%,#151619 100%);
-  box-shadow:0 6px 14px rgba(0,0,0,.9),inset 0 1px 2px rgba(255,255,255,.14),inset 0 -3px 6px rgba(0,0,0,.7)}
+/* ---- knobs: el CUERPO no rota (su gradiente de luz es fijo, la sombra no
+       se mueve); gira solo el rotor con el puntero ---- */
+.knob{position:absolute;border-radius:50%;cursor:ns-resize}
 .rotor{position:absolute;inset:0;border-radius:50%}
-.cap-face{position:absolute;border-radius:50%;inset:6px}
-#kf{left:145px;top:751px;width:130px;height:130px}
-#kf .cap-face{
-  background:radial-gradient(circle at 50% 44%,var(--knob-yel) 0 62%,var(--knob-yel-lo) 100%),
-              var(--knob-yel);
-  box-shadow:inset 0 3px 6px var(--knob-yel-hi),inset 0 -6px 10px rgba(80,60,0,.35);
-}
-/* puntero FREQUENCY: marca clara corta en el borde de la copa (como el resto
-   del puntero plateado que asoma en la foto) */
-#kf .rotor::before{content:"";position:absolute;top:8px;left:50%;width:8px;height:22px;
-  transform:translateX(-50%);border-radius:2px;background:#cfd0d4}
-#kr{left:142px;top:1043px;width:136px;height:136px}
-#kr .cap-face{
-  background:radial-gradient(circle at 50% 42%,var(--knob-blk-hi) 0 30%,var(--knob-blk) 62%,var(--knob-blk-lo) 100%);
-  box-shadow:inset 0 2px 5px rgba(255,255,255,.16),inset 0 -5px 9px rgba(0,0,0,.55);
-}
-/* puntero RANGE: linea blanca casi del centro al borde (como en la foto) */
-#kr .rotor::before{content:"";position:absolute;top:9px;left:50%;width:9px;height:46%;
-  transform:translateX(-50%);border-radius:2px;background:var(--pointer)}
+.rotor .ptr{position:absolute;left:50%;width:6px;border-radius:3px;transform:translateX(-50%)}
 
-/* ticks: agujas con pivote en el centro; el tramo visible CHoca contra el
-   borde de la manga (sin hueco), largo ~15 */
-/* FREQUENCY centro (210,816) manga r=65: ticks r 64..79; 5 equidistantes */
-.tkF{position:absolute;left:208px;top:737px;width:4px;height:79px;transform-origin:2px 79px;
-  border-radius:2px;background:linear-gradient(var(--scr) 0 15px,transparent 15px 100%)}
-/* RANGE centro (210,1111) manga r=68: ticks r 67..82; 7 marcas (6 tramos) */
-.tkR{position:absolute;left:208px;top:1029px;width:4px;height:82px;transform-origin:2px 82px;
-  border-radius:2px;background:linear-gradient(var(--scr) 0 15px,transparent 15px 100%)}
-
-/* etiquetas FREQUENCY pegadas a sus marcas (medido de la foto) */
-.f25{left:0;top:700px;font-size:27px;width:100%;text-align:center}
-.f18{left:66px;top:778px;font-size:23px}
-.f4k{left:290px;top:778px;font-size:23px}
-.f08{left:96px;top:876px;font-size:21px}
-.f8k{left:248px;top:876px;font-size:21px}
-.fcap{left:0;top:908px;font-size:31px;width:100%;text-align:center;letter-spacing:1px}
+/* FREQUENCY: amarillo, centro (210,816) r=55; recorrido 7h..5h = -150..+150 */
+#kf{left:155px;top:761px;width:110px;height:110px;
+  background:radial-gradient(circle at 50% 46%,var(--knob-yel) 0 55%,var(--knob-yel-lo) 100%);
+  box-shadow:0 5px 12px rgba(0,0,0,.85),inset 0 4px 8px var(--knob-yel-hi),inset 0 -7px 12px rgba(0,0,0,.35)}
+#kf .ptr{top:10%;height:38%;background:#15130c}
+/* ticks: agujas con pivote en el centro del mando; tramo visible r=66..80 */
+.tkF{position:absolute;left:208px;top:736px;width:4px;height:80px;transform-origin:2px 80px;
+  border-radius:2px;background:linear-gradient(var(--scr) 0 14px,transparent 14px 100%)}
+.f25{left:0;top:660px;font-size:26px;width:100%;text-align:center}
+.f18{left:62px;top:738px;font-size:23px}
+.f4k{left:282px;top:738px;font-size:23px}
+.f08{left:64px;top:876px;font-size:21px}
+.f8k{left:288px;top:876px;font-size:21px}
+.fcap{left:0;top:902px;font-size:31px;width:100%;text-align:center;letter-spacing:1px}
 .fval{left:0;top:944px;font-size:19px;width:100%;text-align:center;color:var(--scr-dim);font-weight:400}
-/* etiquetas RANGE */
-.rnorm{left:80px;top:1002px;font-size:23px}
-.r10{left:284px;top:1002px;font-size:23px}
-.r0{left:106px;top:1156px;font-size:20px}
-.r20{left:262px;top:1156px;font-size:20px}
-.rcap{left:0;top:1186px;font-size:31px;width:100%;text-align:center;letter-spacing:1px}
-.rval{left:0;top:1224px;font-size:19px;width:100%;text-align:center;color:var(--scr-dim);font-weight:400}
 
-/* cuena NORM: sector relleno (una quota) entre las marcas 2a y 3a
-   (-100deg..-50deg), de la manga hacia fuera, como en el frontal original */
-.normarc{position:absolute;left:110px;top:1011px;width:200px;height:200px}
+/* RANGE: negro, centro (210,1111) r=50; recorrido -150..+150 con 7 marcas
+       (6 tramos iguales: -150,-100,-50,0,+50,+100,+150); arco NORM = 1er
+       tramo (-150..-100), como en el aparato */
+#kr{left:160px;top:1061px;width:100px;height:100px;
+  background:radial-gradient(circle at 50% 42%,var(--knob-blk-hi) 0 26%,var(--knob-blk) 60%,var(--knob-blk-lo) 100%);
+  box-shadow:0 5px 12px rgba(0,0,0,.85),inset 0 3px 6px rgba(255,255,255,.20),inset 0 -6px 10px rgba(0,0,0,.55)}
+#kr .ptr{top:9%;height:40%;background:var(--pointer);width:7px}
+.tkR{position:absolute;left:208px;top:1029px;width:4px;height:82px;transform-origin:2px 82px;
+  border-radius:2px;background:linear-gradient(var(--scr) 0 14px,transparent 14px 100%)}
+.normarc{position:absolute;left:121px;top:1022px;width:178px;height:178px}
+.rnorm{left:96px;top:1012px;font-size:23px}
+.r10{left:272px;top:1012px;font-size:23px}
+.r0{left:112px;top:1180px;font-size:20px}
+.r20{left:266px;top:1180px;font-size:20px}
+.rcap{left:0;top:1216px;font-size:31px;width:100%;text-align:center;letter-spacing:1px}
+.rval{left:0;top:1258px;font-size:19px;width:100%;text-align:center;color:var(--scr-dim);font-weight:400}
 
 /* ---- pie ---- */
 .deess{left:0;top:1330px;font-size:31px;width:100%;text-align:center;letter-spacing:2px}
@@ -189,7 +147,7 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
 /* ---- modo placa sola (export) ---- */
 body.plate .live{display:none!important}
 
-/* ---- panel de demo ---- */
+/* ---- panel de demo (no forma parte del frontal) ---- */
 .demo{position:sticky;top:24px;width:300px;color:#c9c7c0;font:14px/1.5 monospace}
 .demo h3{font-size:15px;margin-bottom:8px}
 .demo input[type=range]{width:100%;margin:2px 0 12px}
@@ -201,9 +159,10 @@ body.plate .live{display:none!important}
 <div class="panel">
   <div class="screw t"></div><div class="screw b"></div>
 
-  <div class="s brand">DML</div>
+  <div class="s brand">dml</div>
   <div class="s model">206xqp</div>
 
+  <!-- escalera GAIN REDUCTION -->
   <div id="ladder"></div>
   <div class="s vtext">G
 A
@@ -223,36 +182,35 @@ N
 D
 B</div>
 
-  <!-- IN/OUT: clic en el boton. Suelto=IN (procesado), apretado=OUT (bypass) -->
-  <div class="btn up live" id="jack" title="clic: IN (procesado) / OUT (bypass)">
-    <div class="cap"></div>
-  </div>
+  <!-- IN/OUT: el jack se clica para bypass; la luz IN indica procesado -->
+  <div class="jack live" id="jack" title="clic: IN (procesado) / OUT (bypass)"></div>
   <div class="s in-cap">IN</div>
   <div class="led live in-led" id="inLed"></div>
 
+  <!-- MODE -->
   <div class="s mode-cap">MODE</div>
-  <div class="btn up live" id="modeBtn" title="NORMAL / HF ONLY"><div class="cap"></div></div>
+  <div class="mode-btn live" id="modeBtn" title="NORMAL / HF ONLY"></div>
   <div class="s hf-cap">HF<br>ONLY</div>
   <div class="led live hf-led" id="hfLed"></div>
 
-  <!-- FREQUENCY: ticks 5 equidistantes -150,-75,0,75,150 -->
+  <!-- FREQUENCY: ticks 7h(-150) 10h(-52) 12h(0) 2h(52) 5h(150) -->
   <div class="s f25">2.5K</div>
   <div class="s f18">1.8K</div>
   <div class="s f4k">4K</div>
   <div class="tkF" style="transform:rotate(-150deg)"></div>
-  <div class="tkF" style="transform:rotate(-75deg)"></div>
+  <div class="tkF" style="transform:rotate(-52deg)"></div>
   <div class="tkF" style="transform:rotate(0deg)"></div>
-  <div class="tkF" style="transform:rotate(75deg)"></div>
+  <div class="tkF" style="transform:rotate(52deg)"></div>
   <div class="tkF" style="transform:rotate(150deg)"></div>
-  <div class="knob live" id="kf"><div class="cap-face"></div><div class="rotor"></div></div>
+  <div class="knob live" id="kf"><div class="rotor"><div class="ptr"></div></div></div>
   <div class="s f08">800Hz</div>
   <div class="s f8k">8KHz</div>
   <div class="s fcap">FREQUENCY</div>
   <div class="s fval live" id="fVal">2.50 kHz</div>
 
-  <!-- RANGE -->
-  <svg class="normarc" viewBox="0 0 200 200">
-    <path id="arc" fill="var(--scr)"/>
+  <!-- RANGE: 7 marcas (6 tramos), arco NORM = primer tramo -->
+  <svg class="normarc" viewBox="0 0 178 178">
+    <path id="arc" fill="none" stroke="var(--scr)" stroke-width="9" stroke-linecap="round"/>
   </svg>
   <div class="s rnorm">NORM</div>
   <div class="s r10">10</div>
@@ -265,9 +223,9 @@ B</div>
   <div class="tkR" style="transform:rotate(50deg)"></div>
   <div class="tkR" style="transform:rotate(100deg)"></div>
   <div class="tkR" style="transform:rotate(150deg)"></div>
-  <div class="knob live" id="kr"><div class="cap-face"></div><div class="rotor"></div></div>
+  <div class="knob live" id="kr"><div class="rotor"><div class="ptr"></div></div></div>
   <div class="s rcap">RANGE</div>
-  <div class="s rval live" id="rVal">5.0 dB</div>
+  <div class="s rval live" id="rVal">3.0 dB</div>
 
   <div class="s deess">DE-ESSER</div>
   <div class="s ver">0.1.0</div>
@@ -279,7 +237,7 @@ B</div>
   <button id="sigBtn">simular señal</button>
   <button id="plateBtn">ver solo placa (export)</button>
   <p>knobs: arrastre vertical (o rueda)<br>doble clic = valor de fábrica<br>
-     MODE: clic · botón IN: clic = bypass</p>
+     MODE: clic · jack IN: clic = bypass</p>
 </div>
 
 <script>
@@ -293,18 +251,18 @@ LED_DB.forEach((d,i)=>{
   l.style.cssText=`left:94px;top:${111+i*56}px;width:20px;height:20px`; lad.appendChild(l);
 });
 
-const DEF={f:2500,r:5,m:0,b:0};
+const DEF={f:2500,r:3,m:0,b:0};
 let S={...DEF}, sig=true;
 const nf=f=>(Math.log(f)-Math.log(800))/(Math.log(8000)-Math.log(800));
 const lf=n=>Math.exp(Math.log(800)+n*(Math.log(8000)-Math.log(800)));
+// recorrido -150..+150 (7h..5h)
 const rot=(el,n)=>el.querySelector(".rotor").style.transform=`rotate(${-150+300*n}deg)`;
 
-// cuena NORM: sector entre -100deg y -50deg (segundo tramo = 3.3..6.7 dB),
-// de r=70 a r=94 respecto al centro (100,100) del svg
+// arco NORM: del min (-150deg) al final del 1er tramo (-100deg), r=80
 {
-  const d=Math.PI/180,a0=(-100-90)*d,a1=(-50-90)*d,c=100,R0=70,R1=94;
-  const P=(a,r)=>`${c+r*Math.cos(a)} ${c+r*Math.sin(a)}`;
-  $("#arc").setAttribute("d",`M ${P(a0,R0)} L ${P(a0,R1)} A ${R1} ${R1} 0 0 1 ${P(a1,R1)} L ${P(a1,R0)} A ${R0} ${R0} 0 0 0 ${P(a0,R0)} Z`);
+  const a0=(-150-90)*Math.PI/180, a1=(-100-90)*Math.PI/180, R=80, c=89;
+  $("#arc").setAttribute("d",
+    `M ${c+R*Math.cos(a0)} ${c+R*Math.sin(a0)} A ${R} ${R} 0 0 1 ${c+R*Math.cos(a1)} ${c+R*Math.sin(a1)}`);
 }
 
 function render(){
@@ -313,8 +271,6 @@ function render(){
   $("#rVal").textContent=S.r.toFixed(1)+" dB";
   $("#hfLed").classList.toggle("on",S.m>0.5);
   $("#inLed").classList.toggle("on",sig&&S.b<0.5);
-  $("#modeBtn").className="btn live "+(S.m>0.5?"dn":"up");
-  $("#jack").className="btn "+(S.b>0.5?"dn":"up")+" live";
   const gr=+$("#gr").value;
   $$("#ladder .led").forEach(l=>l.classList.toggle("on", S.b<0.5 && gr>=+l.dataset.db));
 }
@@ -335,6 +291,7 @@ $("#gr").oninput=render;
 $("#sigBtn").onclick=()=>{sig=!sig;render()};
 $("#plateBtn").onclick=()=>document.body.classList.toggle("plate");
 if(location.search.includes("plate"))document.body.classList.add("plate");
+// autoescala para que el panel quepa en alto (50% ≈ ideal en pantallas tipicas)
 if(!location.search.includes("noscale")){
   const fit=Math.min(1,(innerHeight-70)/1450);
   document.body.style.zoom=fit.toFixed(3);
