@@ -186,8 +186,15 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
 .deess{left:0;top:1330px;font-size:31px;width:100%;text-align:center;letter-spacing:2px}
 .ver{right:12px;bottom:56px;font-size:13px;color:#55534e;font-weight:400}
 
-/* ---- modo placa sola (export) ---- */
+/* ---- modo placa sola (export): se ocultan SOLO las piezas dinamicas
+       (LEDs, botones IN/MODE, rotores de los mandos, lecturas de valor).
+       La placa conserva: chapa, serigrafia, ticks, cuena NORM y el CUERPO
+       de los mandos (el puntero se pinta en vector en el plugin). ---- */
 body.plate .live{display:none!important}
+body.plate .rotor{display:none!important}
+body.plate .demo{display:none!important}
+html:has(body.plate){padding:0;background:transparent}
+body.plate{margin:0;overflow:hidden}
 
 /* ---- panel de demo ---- */
 .demo{position:sticky;top:24px;width:300px;color:#c9c7c0;font:14px/1.5 monospace}
@@ -244,7 +251,7 @@ B</div>
   <div class="tkF" style="transform:rotate(0deg)"></div>
   <div class="tkF" style="transform:rotate(75deg)"></div>
   <div class="tkF" style="transform:rotate(150deg)"></div>
-  <div class="knob live" id="kf"><div class="cap-face"></div><div class="rotor"></div></div>
+  <div class="knob" id="kf"><div class="cap-face"></div><div class="rotor"></div></div>
   <div class="s f08">800Hz</div>
   <div class="s f8k">8KHz</div>
   <div class="s fcap">FREQUENCY</div>
@@ -265,7 +272,7 @@ B</div>
   <div class="tkR" style="transform:rotate(50deg)"></div>
   <div class="tkR" style="transform:rotate(100deg)"></div>
   <div class="tkR" style="transform:rotate(150deg)"></div>
-  <div class="knob live" id="kr"><div class="cap-face"></div><div class="rotor"></div></div>
+  <div class="knob" id="kr"><div class="cap-face"></div><div class="rotor"></div></div>
   <div class="s rcap">RANGE</div>
   <div class="s rval live" id="rVal">5.0 dB</div>
 
