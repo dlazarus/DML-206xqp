@@ -153,8 +153,8 @@ body{display:flex;gap:28px;align-items:flex-start;font-family:var(--font)}
 .rval{left:0;top:1224px;font-size:19px;width:100%;text-align:center;color:var(--scr-dim);font-weight:400}
 
 /* cuena NORM: sector relleno centrado en la 3a marca (-50deg), con un tramo
-   de recorrido: de -75deg (mitad tramo 2) a -25deg (mitad tramo 3), desde el
-   borde de la perilla hacia fuera */
+   de recorrido: de -75deg (mitad tramo 2) a -25deg (mitad tramo 3); desde el
+   borde de la perilla hasta r=65, sobresaliendo lo mismo que las marcas */
 .normarc{position:absolute;left:110px;top:1011px;width:200px;height:200px}
 
 /* ---- pie ---- */
@@ -275,9 +275,10 @@ const lf=n=>Math.exp(Math.log(800)+n*(Math.log(8000)-Math.log(800)));
 const rot=(el,n)=>el.querySelector(".rotor").style.transform=`rotate(${-150+300*n}deg)`;
 
 // cuena NORM: sector centrado en la 3a marca (-50deg), recorre un tramo:
-// -75deg..-25deg, de r=51 (borde perilla) a r=88, centro (100,100) del svg
+// -75deg..-25deg, de r=51 (borde perilla) a r=65: sobresale lo MISMO que las
+// marcas (puntas a r=65). Centro (100,100) del svg
 {
-  const d=Math.PI/180,a0=(-75-90)*d,a1=(-25-90)*d,c=100,R0=51,R1=88;
+  const d=Math.PI/180,a0=(-75-90)*d,a1=(-25-90)*d,c=100,R0=51,R1=65;
   const P=(a,r)=>`${c+r*Math.cos(a)} ${c+r*Math.sin(a)}`;
   $("#arc").setAttribute("d",`M ${P(a0,R0)} L ${P(a0,R1)} A ${R1} ${R1} 0 0 1 ${P(a1,R1)} L ${P(a1,R0)} A ${R0} ${R0} 0 0 0 ${P(a0,R0)} Z`);
 }
