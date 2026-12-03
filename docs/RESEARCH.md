@@ -77,9 +77,23 @@ textuales del manual y su interpretación para el port:
    detector).
 3. **Relación** Δ = (HF_dB − Full_dB). Con voz normal Δ ≈ −15 dB; con
    sibilancia Δ ≈ 0. Reducción objetivo: `GR = clamp((Δ − THR)·SLOPE, 0, RANGE)`
-   con THR/SLOPE calibrables (esqueleto actual: THR=−4 dB, SLOPE=1.6).
-4. **Suavizado asimétrico de GR**: ataque 2 ms→600 µs según el exceso
-   (10→20 dB), release 925 dB/s lineal en dB (como el VCA real).
+   con THR/SLOPE calibrables (estado actual: **THR=−4 dB, SLOPE=8**).
+   **Δ está acotado**: la banda HF es subconjunto de la banda completa, así que
+   Δ no sube de ~0 dB (medido: **+1.9 dB** de techo, la joroba del split
+   complementario hacia 2×FC). Por eso la **pendiente tiene que ser dura**: con
+   SLOPE=1.6 el techo de la curva era (1.9−THR)·SLOPE ≈ **9.4 dB** y RANGE
+   dejaba de mandar por encima de ~9 dB (bug oído por el usuario, corregido).
+   El análogo justifica SLOPE alto: la diferencia (HP−FBW) se suma con ganancia
+   **249K/10K = 24.9×** y entra a la comparadora (gain ~39) → rodilla durísima,
+   el VCA se satura con ~1 dB de Δ.
+4. **Suavizado asimétrico de GR**: ataque 2 ms→600 µs, release 925 dB/s lineal
+   en dB (como el VCA real). El «2 ms con 10 dB sobre umbral / 600 µs con 20 dB»
+   del manual está medido sobre el error **ya amplificado** (×24.9 en el sumador),
+   o sea **menos de 1 dB de Δ**: leerlo como Δ puro hacía la cota inalcanzable y
+   el ataque se quedaba siempre en 2 ms. En el modelo se reesala a la **demanda de
+   reducción** (`excess·SLOPE`, antes del tope de RANGE): 10 dB pedidos → ~1.3 ms,
+   ≥20 dB → 600 µs. Medido en `probe_range`: 63 % en ~4 ms (lo domina el detector
+   RMS de 10 ms) y release total 21.3 ms ≈ 20 dB / 925 dB/s.
 5. **Aplicación**: NORMAL → ganancia (lineal en dB) sobre toda la señal;
    HF ONLY → ganancia solo sobre la rama HP y suma con la LP intacta.
 

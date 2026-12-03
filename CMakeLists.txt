@@ -61,6 +61,14 @@ target_compile_features(probe_response PRIVATE cxx_std_17)
 target_compile_options(probe_response PRIVATE -O2)
 target_link_libraries(probe_response PRIVATE m)
 
+# Probe: techo de la curva de comparacion y que RANGE mande en toda la escala
+# (regresion del bug: con SLOPE=1.6 la GR se clavaba en ~9.4 dB)
+add_executable(probe_range test/probe_range.cpp)
+target_include_directories(probe_range PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(probe_range PRIVATE cxx_std_17)
+target_compile_options(probe_range PRIVATE -O2)
+target_link_libraries(probe_range PRIVATE m)
+
 # make install-clap  -> copia a ~/.clap
 add_custom_target(install-clap
   COMMAND ${CMAKE_COMMAND} -E make_directory $ENV{HOME}/.clap

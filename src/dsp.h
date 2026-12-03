@@ -91,9 +91,18 @@ public:
     double mixTgt = bypass ? 0.0 : 1.0;
     double mixK = 1.0 - std::exp(-1.0 / (0.005 * fs_));
 
-    // umbral y pendiente de la curva de reduccion (CALIBRABLES a oido/medida)
-    const double THR = -4.0;    // delta dB (HF-full) por encima del cual empieza la GR
-    const double SLOPE = 1.6;   // dB de GR por dB de exceso
+    // --- Curva de comparacion (CALIBRABLES a oido/medida) --------------------
+    // El lazo analogo del aparato real suma (HP - FBW) con ganancia 249K/10K =
+    // 24.9x y la manda a la comparadora dbx (gain ~39): una rodilla DURISIMA,
+    // el VCA se va a saturacion con ~1 dB de exceso. El modelo log-equivalente
+    // necesita el mismo comportamiento, o sea un SLOPE ALTO: la metrica
+    // delta = HF - banda_completa esta acotada (la HF es subconjunto de la
+    // banda completa; su techo medido es ~+1.9 dB por la joroba del split
+    // complementario), y con SLOPE=1.6 la GR no pasaba de ~9.4 dB NUNCA, por
+    // mucho RANGE que se subiera. Con SLOPE=8 la GR barre los 0..20 dB dentro
+    // de la ventana real de delta y RANGE vuelve a mandar en toda la escala.
+    const double THR = -4.0;    // delta dB (HF-full) donde empieza la reduccion
+    const double SLOPE = 8.0;   // dB de GR por dB de exceso (rodilla dura, como el lazo)
     double relStep = relStep_;
 
     for (uint32_t i = 0; i < n; ++i) {
@@ -117,8 +126,15 @@ public:
       double target = excess <= 0 ? 0.0
                         : std::min(excess * SLOPE, rangeDb);
 
-      // ataque program-dependent: 2 ms a +10 dB de exceso, 600 us a +20 dB
-      double attMs = 2.0 - 0.14 * std::min(std::max(excess - 10.0, 0.0), 10.0);
+      // Ataque program-dependent (manual): 2 ms con reduccion ligera, 600 us
+      // con reduccion profunda. OJO: la cota original iba de excess 10..20 dB,
+      // IMPOSIBLE de alcanzar (el span real de excess es ~0..3 dB), asi que el
+      // ataque nunca bajaba de 2 ms: codigo muerto. Se reescala a la DEMANDA de
+      // reduccion (excess*SLOPE, antes del tope de RANGE): 10 dB pedidos -> ~1.3 ms,
+      // 20 dB o mas -> 600 us (encaja con el 10/20 dB del manual, leido en dB de
+      // REDUCCION pedida, que es la unica magnitud alcanzable en el modelo).
+      double demand = excess * SLOPE;
+      double attMs = 2.0 - 1.4 * std::min(demand / 20.0, 1.0);
       double aK = 1.0 - std::exp(-1.0 / (attMs * 1e-3 * fs_));
 
       if (target > grDb_) grDb_ += aK * (target - grDb_);

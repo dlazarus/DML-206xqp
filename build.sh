@@ -17,7 +17,11 @@ cd build
 cmake -DCMAKE_BUILD_TYPE=Release .. >/dev/null
 make -j"$(nproc)"
 
-# 3) Prueba rápida sin DAW (mini-host)
+# 3) Prueba rápida sin DAW: probes de DSP + mini-host (la última línea es la
+#    del mini-host, que es la que tiene que acabar en "RESULTADO: TODO OK")
+./probe_range    | tail -1
+./probe_response | tail -1
+./probe_clicks   | tail -1
 ./clap_host_test dml206xqp.clap | tail -1
 
 # 4) Instalación opcional
