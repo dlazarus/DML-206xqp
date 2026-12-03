@@ -143,7 +143,9 @@
 ## Avisos duros (lecciones de esta fase)
 - **No portar/cambiar nada del plugin sin OK explícito del usuario** (hubo una
   salida de madre: se portó sin congelar y hubo que revertir; el trabajo
- descartado quedó en la rama `exploracion-gui`, ya obsoleta — se puede borrar).
+ descartado vivió en la rama `exploracion-gui`, que ya estaba contenida en
+ `main` (su tip era 5c2a552) y se **borró** el 3-dic, local y remota, con OK
+ del usuario).
 - Micro-posiciones de etiquetas: guiarse por el ojo del usuario, no por medir
   la foto (la foto está torcida y con perilla de otro tamaño).
 - Commits con mensajes en español sin ideogramas (colaron 2 veces caracteres
