@@ -60,6 +60,7 @@ public:
     freqDirty_ = true;
     envFull_ = envHf_ = 1e-9;
     grDb_ = 0; meterDb_ = 0; inDb_ = -120;
+    lastFullDb_ = lastHfDb_ = -120.0;
     bypassMix_ = -1.0;  // fuerza rampa desde el estado actual desconocido
     modeMix_ = -1.0;
   }
@@ -68,6 +69,24 @@ public:
   double grDb() const { return grDb_; }
   double meterDb() const { return meterDb_; }    // para la columna LED
   bool inPresent() const { return inDb_ > GATE_DB; }
+  // Lecturas del detector (ultimo proceso), para sondeos/analisisis: delta es
+  // la metrica del aparato, HF_dB - banda_completa_dB.
+  double fullDb() const { return lastFullDb_; }
+  double deltaDb() const { return lastHfDb_ - lastFullDb_; }
+
+  // --- Curva de comparacion (CALIBRABLES a oido/medida) --------------------
+  // El lazo analogo del aparato real suma (HP - FBW) con ganancia 249K/10K =
+  // 24.9x y la manda a la comparadora dbx (gain ~39): una rodilla DURISIMA, el
+  // VCA se va a saturacion con ~1 dB de exceso. El modelo log-equivalente
+  // necesita el mismo comportamiento, o sea un SLOPE ALTO: la metrica
+  // delta = HF - banda_completa esta acotada (la HF es subconjunto de la banda
+  // completa; su techo medido es ~+1.9 dB por la joroba del split
+  // complementario), y con SLOPE=1.6 la GR no pasaba de ~9.4 dB NUNCA, por
+  // mucho RANGE que se subiera. Con SLOPE=8 la GR barre los 0..20 dB dentro de
+  // la ventana real de delta y RANGE vuelve a mandar en toda la escala.
+  // Publicas: los sondeos (probe_wav) las usan para el barrido de la rodilla.
+  static constexpr double THR_DB = -4.0;  // delta dB donde empieza la reduccion
+  static constexpr double SLOPE_X = 8.0;  // dB de GR por dB de exceso
 
   void processBlock(float *const *in, float *const *out, uint32_t n, int nch,
                     double freqHz, double rangeDb, bool hfOnly, bool bypass) {
@@ -91,19 +110,7 @@ public:
     double mixTgt = bypass ? 0.0 : 1.0;
     double mixK = 1.0 - std::exp(-1.0 / (0.005 * fs_));
 
-    // --- Curva de comparacion (CALIBRABLES a oido/medida) --------------------
-    // El lazo analogo del aparato real suma (HP - FBW) con ganancia 249K/10K =
-    // 24.9x y la manda a la comparadora dbx (gain ~39): una rodilla DURISIMA,
-    // el VCA se va a saturacion con ~1 dB de exceso. El modelo log-equivalente
-    // necesita el mismo comportamiento, o sea un SLOPE ALTO: la metrica
-    // delta = HF - banda_completa esta acotada (la HF es subconjunto de la
-    // banda completa; su techo medido es ~+1.9 dB por la joroba del split
-    // complementario), y con SLOPE=1.6 la GR no pasaba de ~9.4 dB NUNCA, por
-    // mucho RANGE que se subiera. Con SLOPE=8 la GR barre los 0..20 dB dentro
-    // de la ventana real de delta y RANGE vuelve a mandar en toda la escala.
-    const double THR = -4.0;    // delta dB (HF-full) donde empieza la reduccion
-    const double SLOPE = 8.0;   // dB de GR por dB de exceso (rodilla dura, como el lazo)
-    double relStep = relStep_;
+    double relStep = relStep_;   // la curva usa THR_DB / SLOPE_X (constantes de clase)
 
     for (uint32_t i = 0; i < n; ++i) {
       double l = in[0][i], r = (nch > 1 ? in[1][i] : l);
@@ -122,13 +129,14 @@ public:
       double hfDb   = 10.0 * std::log10(envHf_ + 1e-12);
       inDb_ = fullDb;
 
-      double excess = (hfDb - fullDb) - THR;           // >0 = agudo excesivo
+      double excess = (hfDb - fullDb) - THR_DB;        // >0 = agudo excesivo
+      lastFullDb_ = fullDb; lastHfDb_ = hfDb;
 
       // Puerta de nivel: sin señal util en la banda completa no hay reduccion
       // (ver GATE_DB abajo). Sin ella, en silencio las dos bandas leen el suelo
       // logaritmico, delta -> 0 y la curva pide el tope de GR.
       double gate = std::min(std::max((fullDb - GATE_DB) / GATE_SOFT, 0.0), 1.0);
-      double demand = excess * SLOPE * gate;  // GR pedida, antes del tope de RANGE
+      double demand = excess * SLOPE_X * gate;  // GR pedida, antes del tope de RANGE
       double target = demand <= 0.0 ? 0.0 : std::min(demand, rangeDb);
 
       // Ataque program-dependent (manual): 2 ms con reduccion ligera, 600 us
@@ -201,6 +209,7 @@ private:
   }
 
   double envFull_ = 1e-9, envHf_ = 1e-9;
+  double lastFullDb_ = -120.0, lastHfDb_ = -120.0;   // lecturas para sondeos
   double grDb_ = 0, meterDb_ = 0, inDb_ = -120;
   double bypassMix_ = -1.0, modeMix_ = -1.0;
 };

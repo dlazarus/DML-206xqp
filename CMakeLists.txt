@@ -69,6 +69,15 @@ target_compile_features(probe_range PRIVATE cxx_std_17)
 target_compile_options(probe_range PRIVATE -O2)
 target_link_libraries(probe_range PRIVATE m)
 
+# Sondeo de pistas reales: delta (HF - banda completa) a lo largo de una voz
+# de verdad, histograma y barrido de la rodilla THR. No entra en ./build.sh
+# porque necesita un WAV:  ./build/probe_wav pista.wav [freq] [range] [mode] [-o out.wav]
+add_executable(probe_wav test/probe_wav.cpp)
+target_include_directories(probe_wav PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(probe_wav PRIVATE cxx_std_17)
+target_compile_options(probe_wav PRIVATE -O2)
+target_link_libraries(probe_wav PRIVATE m)
+
 # make install-clap  -> copia a ~/.clap
 add_custom_target(install-clap
   COMMAND ${CMAKE_COMMAND} -E make_directory $ENV{HOME}/.clap

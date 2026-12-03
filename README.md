@@ -31,6 +31,9 @@ El mini-host (`build/clap_host_test`) ejecuta la batería de checks (params,
 GR, HF ONLY, bypass, estado, render de GUI a PNG) y debe terminar con
 `RESULTADO: TODO OK`.
 
+`test/probe_wav` analiza una pista real (una voz de verdad) con el detector del
+plugin: `delta` a lo largo de la toma, histograma y barrido de la rodilla; es la
+herramienta de la fase de calibración.
 `test/probe_range` verifica que la reducción recorre todo el 0…20 dB siguiendo
 al mando RANGE, su techo, los transitorios (ataque/release) y la puerta de nivel;
 `test/probe_response` imprime tablas de reducción de ganancia;

@@ -65,6 +65,33 @@
   sensible** (una senoidal pura en la zona de la joroba, ~2×FC, pide tope de
   GR). El 1 kHz con FREQ 2.5k cae justo en la rodilla (delta ≈ −4.2 dB).
 
+### Baseline de calibración con voz real (3-dic, `~/Documents/REAPER Media/test-s.wav`)
+
+Pista de terceros (16 s, 48 kHz, 24 bit, estéreo; el usuario retocó a mano el
+nivel de las eses para probar). Analizada con `probe_wav` (FREQ 2.5k, fuera de
+la DAW). **OJO: no es una toma natural — las eses están exageradas a propósito,
+así que sus estadísticas sirven como estrés, no para fijar THR definitivo.**
+
+- Nivel: peak −11.1 dBFS, RMS(mono) −27.1 dBFS.
+- `delta` (HF − banda completa) cada 2.7 ms: min −19.4 | p05 −13.0 | p25 −7.5 |
+  **mediana −5.0** | p75 −2.6 | p90 **+0.3** | p95 +0.6 | p99 +0.8 | max **+1.6**.
+- El histograma es **bimodal**: cuerpo de voz sonorada en −5…−9 dB y un pico
+  aparte en 0…+1.6 dB (11.2 % del tiempo). El techo +1.6 coincide con el techo
+  medido del split (+1.9): en los momentos HF-dominantes la demanda es siempre
+  ≥ tope, luego **RANGE fija la profundidad y THR solo decide cuándo**.
+- El pico 0…+1.6 no son solo eses: la traza muestra frames de nivel muy bajo
+  (−45…−55 dBFS, colas de palabra/respiración) con delta ≈ −1 → también pillan
+  el tope. Un THR pegado a 0 seguiría pillando esas colas.
+- Barrido de rodilla (curva instantánea, SLOPE 8, RANGE 5): con THR −4 reduce el
+  36.4 % del tiempo; con THR −2 el 20.8 %; con THR −1 el 15.8 %. La voz limpia
+  (delta −5…−9) queda fuera con THR ≥ −2.
+- Δ por FREQ (mediana): 1.2k −1.8 | 1.8k −3.3 | 2.5k −5.0 | 3.5k −7.2 |
+  5k −9.7 | 8k −13.3 → ~−4 dB por octava; el pico de las eses sigue en ~0…+1.6
+  a todas las frecuencias.
+- Pendiente para el calibrado: hace falta la **misma toma sin retocar** (o una
+  voz natural) para ver hasta dónde llega delta con eses naturales; con ese par
+  se fija THR. Mientras, la prueba a oído vale con THR = −4 tal cual.
+
 ### Puerta de nivel: **CORREGIDO (3-dic)**
 - Defecto medido antes de arreglarlo: con **entrada en silencio** el GR se
   clavaba en el tope (20 dB con RANGE 20) y la primera nota tras un silencio
@@ -133,6 +160,12 @@
   Con `pipefail`, un probe que falla corta el build.
 - `./build/probe_range` → techo de la curva, escala del RANGE, ataque/release,
   puerta de nivel (silencio y niveles) y la tabla GR vs relación HF/LF.
+- `./build/probe_wav pista.wav [freq=2500] [range=5] [mode=0] [-o out.wav]` →
+  sondeo de **pistas reales**: nivel, `delta` (HF − banda completa) a lo largo
+  de la toma, histograma, barrido de la rodilla THR (% de tiempo reduciendo,
+  GR medio/p95/% al tope), traza cada 250 ms y, con `-o`, el procesado en
+  float32 para oír fuera de la DAW. No entra en `./build.sh` (necesita un WAV).
+  No versionar pistas de terceros: analizarlas desde fuera del repo (`~/Documents`).
 - `./build.sh install` → `~/.clap/dml206xqp.clap`.
 - Mockup en el navegador: `file://.../mockup/index.html`
   (Firefox flatpak falla a veces a la primera; reintentar o pegar la URL).
