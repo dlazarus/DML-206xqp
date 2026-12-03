@@ -16,8 +16,18 @@ textuales del manual y su interpretación para el port:
   banda completa de la señal. "When the high frequency level is excessive
   relative to the full bandwidth level, the 902 will de-ess."
 - Al trabajar en dB respecto de la propia señal, **no hay umbral que ajustar**:
-  "de-essing of signals which change in level by as much as 60 dB"; opera
-  uniformemente de −40 dBu a +24 dBu.
+  "allowing de-essing of signals which change in level by as much as **60 dB**".
+- **Ventana de nivel documentada** (SPECIFICATIONS, p. 5): "De-Essing Range:
+  Operates uniformly over input range of **−40 dBu to +24 dBu** without
+  requiring adjustment", con "Maximum Input Level: **+24 dBu**". O sea: la
+  independencia de nivel del aparato está documentada sobre una ventana de
+  **64 dB** (los "60 dB" del texto es la misma ventana redondeada).
+  Otros datos de nivel del mismo bloque: Equivalent Input Noise **−90 dBu**
+  (20 Hz–20 kHz, no ponderado) y Dynamic Range **115 dB**.
+  → En el plugin, con 0 dBFS anclado al techo analógico (+24 dBu), el borde
+  inferior −40 dBu son **−64 dBFS**: ahí está la **puerta de nivel** del DSP
+  (`GATE_DB = -64`, con rampa de 6 dB). El "60 dB" del manual daría −60 dBFS,
+  4 dB más arriba; es inaudible y no cambia el comportamiento.
 - Detección **RMS** (detectores de nivel RMS patentados): "sense level on the
   same basis as the human ear".
 

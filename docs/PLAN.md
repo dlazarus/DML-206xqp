@@ -65,18 +65,27 @@
   sensible** (una senoidal pura en la zona de la joroba, ~2×FC, pide tope de
   GR). El 1 kHz con FREQ 2.5k cae justo en la rodilla (delta ≈ −4.2 dB).
 
-### DEFECTO CONOCIDO, **pendiente de OK para arreglar**: puerta de nivel
-- Con **entrada en silencio** el GR se clava en el tope (20 dB con RANGE 20),
-  y la primera nota tras un silencio sale ~20 dB abajo y tarda ~22 ms en
-  recuperarse (medido; `probe_range` lo reporta como AVISO, no como fallo).
-- Causa: `reset()` sembrar los dos acumuladores en 1e-9 y los `log10` llevan
+### Puerta de nivel: **CORREGIDO (3-dic)**
+- Defecto medido antes de arreglarlo: con **entrada en silencio** el GR se
+  clavaba en el tope (20 dB con RANGE 20) y la primera nota tras un silencio
+  salía **−19 dB** y tardaba ~22 ms en recuperarse.
+- Causa: `reset()` siembra los dos acumuladores en 1e-9 y los `log10` llevan
   `+1e-12`; con silencio ambas bandas leen igual ⇒ Δ→0 ⇒ excess=+4 ⇒ GR al tope.
-  Con SLOPE 8 el muteo es de 20 dB (antes 9.4 dB).
-- Propuesta: **puerta de nivel** sobre el detector de banda completa
-  (`if (fullDb < GATE) target = 0`, GATE ≈ −50 dBFS, con rampa para que no
-  cierre en clics), y sembrar `envHf_` coherente con `envFull_` en `reset()`.
-  Alternativa más fiel al aparato: los RMS-DC 146221 tienen rango finito ⇒ la
-  reducción exige que **la banda completa tenga nivel**.
+- Arreglo fiel: **puerta de nivel** sobre el detector de banda completa, con la
+  ventana documentada en el manual (ver RESEARCH.md): "operates uniformly over
+  input range of **−40 dBu to +24 dBu**". Con 0 dBFS anclado en el techo
+  analógico (+24 dBu), −40 dBu = **−64 dBFS** ⇒ `GATE_DB = -64.0`, rampa suave
+  `GATE_SOFT = 6.0` dB (la demanda se escala con `gate`, no se corta en seco).
+  El `-60 dBu` que recordaba el usuario es el "60 dB" del manual (la misma
+  ventana redondeada): −60 dBFS queda a 4 dB, inaudible.
+- La puerta es de **nivel**, no de relación: sigue sin haber umbral que tocar
+  (principio del aparato). `inPresent()` (LED IN) ahora comparte `GATE_DB`.
+- Verificado en `probe_range`: silencio → GR 0.00 dB; la nota tras el silencio
+  sale a su nivel (peor bloque −0.24 dB, era −19 dB); material agudo a
+  −80 dBFS → GR 0.00, a −50 dBFS → GR 20.00 (la puerta no depende del espectro).
+- Efecto colateral sano: el probe de "techo de GR" ya no puede hacerse con
+  amplitud 0 (eso medía el defecto del suelo log); se hace con 7 kHz real a
+  −14 dBFS.
 
 ## Investigación calibración de la comparación (sesión GUI, fin)
 - **THR=-4 / SLOPE=1.6 son estimaciones iniciales mías**, sin fuente. No
@@ -103,17 +112,15 @@
   pero a ajustar. La pieza que manda es el oído + chirimbolo.
 
 ## Siguiente sesión (plan)
-1. **Decidir y aplicar la puerta de nivel** (sección de arriba: silencio → GR
-   clavado). Necesita OK del usuario; hay medición hecha y prueba preparada.
-2. **Calibración de THR a oreja en REAPER** con grabaciones vocales reales con
+1. **Calibración de THR a oreja en REAPER** con grabaciones vocales reales con
    sibilancia (el usuario aún no tiene buenas señales: conseguirlas primero):
    - Barrer RANGE/FREQ a oído; ajustar **THR** en `src/dsp.h` (SLOPE ya dura).
    - Comprobar: NORM natural, HF ONLY no oscurece graves, ataque sin pomadez,
      release creíble, LEDs coherentes con la GR real (ahora sí llegan a 20 dB).
-3. **Verificación objetiva** con el chirimbolo
+2. **Verificación objetiva** con el chirimbolo
    (`~/mygits/dml-chirimbolo/build/chirimbolo-cli`): carga + params + 1 kHz
    transparente ya OK; falta barrido de nivel/respuesta y THD.
-4. Documentación de publicación: `docs/ARRANQUE.md`, `docs/PUBLISH-CHECKLIST.md`
+3. Documentación de publicación: `docs/ARRANQUE.md`, `docs/PUBLISH-CHECKLIST.md`
    (limpieza legal: sin referencias "dbx/902" de usuario; `docs/ref/` gitignored).
    Nota: `third_party/` está gitignoreado pero **`build.sh` clona el SDK CLAP
    1.2.9 si falta**, así que un clon limpio sí compila (verificado en el flujo
@@ -124,8 +131,8 @@
   `build/gui_default.png`, renders 400×1400 comparables al mockup). Ejecuta los
   3 probes y el mini-host; la última línea debe ser `RESULTADO: TODO OK`.
   Con `pipefail`, un probe que falla corta el build.
-- `./build/probe_range` → techo de la curva, escala del RANGE, ataque/release
-  y el AVISO del silencio.
+- `./build/probe_range` → techo de la curva, escala del RANGE, ataque/release,
+  puerta de nivel (silencio y niveles) y la tabla GR vs relación HF/LF.
 - `./build.sh install` → `~/.clap/dml206xqp.clap`.
 - Mockup en el navegador: `file://.../mockup/index.html`
   (Firefox flatpak falla a veces a la primera; reintentar o pegar la URL).

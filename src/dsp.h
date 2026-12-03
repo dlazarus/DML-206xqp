@@ -67,7 +67,7 @@ public:
   // grDbOut(): reduccion actual en dB (positivo = atenuando), para tests.
   double grDb() const { return grDb_; }
   double meterDb() const { return meterDb_; }    // para la columna LED
-  bool inPresent() const { return inDb_ > -60.0; }
+  bool inPresent() const { return inDb_ > GATE_DB; }
 
   void processBlock(float *const *in, float *const *out, uint32_t n, int nch,
                     double freqHz, double rangeDb, bool hfOnly, bool bypass) {
@@ -123,17 +123,22 @@ public:
       inDb_ = fullDb;
 
       double excess = (hfDb - fullDb) - THR;           // >0 = agudo excesivo
-      double target = excess <= 0 ? 0.0
-                        : std::min(excess * SLOPE, rangeDb);
+
+      // Puerta de nivel: sin señal util en la banda completa no hay reduccion
+      // (ver GATE_DB abajo). Sin ella, en silencio las dos bandas leen el suelo
+      // logaritmico, delta -> 0 y la curva pide el tope de GR.
+      double gate = std::min(std::max((fullDb - GATE_DB) / GATE_SOFT, 0.0), 1.0);
+      double demand = excess * SLOPE * gate;  // GR pedida, antes del tope de RANGE
+      double target = demand <= 0.0 ? 0.0 : std::min(demand, rangeDb);
 
       // Ataque program-dependent (manual): 2 ms con reduccion ligera, 600 us
       // con reduccion profunda. OJO: la cota original iba de excess 10..20 dB,
       // IMPOSIBLE de alcanzar (el span real de excess es ~0..3 dB), asi que el
       // ataque nunca bajaba de 2 ms: codigo muerto. Se reescala a la DEMANDA de
-      // reduccion (excess*SLOPE, antes del tope de RANGE): 10 dB pedidos -> ~1.3 ms,
-      // 20 dB o mas -> 600 us (encaja con el 10/20 dB del manual, leido en dB de
-      // REDUCCION pedida, que es la unica magnitud alcanzable en el modelo).
-      double demand = excess * SLOPE;
+      // reduccion (demand, ya calculada arriba con la puerta): 10 dB pedidos ->
+      // ~1.3 ms, 20 dB o mas -> 600 us. Encaja con el "10/20 dB sobre umbral"
+      // del manual leido en dB de REDUCCION pedida, que es la unica magnitud
+      // alcanzable en el modelo.
       double attMs = 2.0 - 1.4 * std::min(demand / 20.0, 1.0);
       double aK = 1.0 - std::exp(-1.0 / (attMs * 1e-3 * fs_));
 
@@ -165,6 +170,18 @@ public:
   }
 
 private:
+  // Puerta de nivel. Spec del manual (SPECIFICATIONS, p. 5): "De-Essing Range:
+  // Operates uniformly over input range of -40 dBu to +24 dBu" y "Maximum Input
+  // Level: +24 dBu". Anclado 0 dBFS = el techo analogo (+24 dBu), el borde
+  // inferior -40 dBu queda 64 dB por debajo -> GATE_DB = -64 dBFS. (El propio
+  // manual redondea esa ventana cuando dice "de-essing of signals which change
+  // in level by as much as 60 dB"; el valor -60 queda a 4 dB, inaudible.)
+  // Sin puerta, con entrada en silencio ambas bandas leen el suelo del log y
+  // delta -> 0: el GR se clavaba en el tope y la primera nota tras un silencio
+  // salia ~20 dB abajo durante ~22 ms.
+  static constexpr double GATE_DB = -64.0;
+  static constexpr double GATE_SOFT = 6.0;   // rampa de la puerta (dB), sin clics
+
   static constexpr double ENV_TC = 0.010;  // constante del detector tipo RMS (CALIBRABLE)
   static constexpr double RELEASE_DBPS = 925.0; // del manual original
   static constexpr double METER_DECAY = 0.30;

@@ -38,6 +38,25 @@ static double grTwoTone(double aLf, double relDb, double range) {
   return peak;
 }
 
+// GR en regimen con un solo tono (level muy por encima de la puerta).
+static double grTone(double amp, double freq, double range) {
+  DeEsserDSP d; d.setSampleRate(FS); d.reset();
+  const uint32_t N = 256;
+  std::vector<float> i0(N), i1(N), o0(N), o1(N);
+  float *in[2] = {i0.data(), i1.data()}, *out[2] = {o0.data(), o1.data()};
+  double ph = 0, peak = 0;
+  for (int b = 0; b < 80; ++b) {
+    for (uint32_t i = 0; i < N; ++i) {
+      ph += 2 * M_PI * freq / FS;
+      float x = (float)(amp * std::sin(ph));
+      i0[i] = i1[i] = x;
+    }
+    d.processBlock(in, out, N, 1, FC, range, false, false);
+    if (d.grDb() > peak) peak = d.grDb();
+  }
+  return peak;
+}
+
 int main() {
   int fallos = 0;
   auto CHECK = [&](bool ok, const char *msg) {
@@ -66,9 +85,11 @@ int main() {
   }
   CHECK(worst < 0.5, "GR sigue al RANGE en toda la escala 0..20 dB");
 
-  // --- 3) techo: con RANGE 20 y material muy agudo hay que llegar a 20 dB
-  double top = grTwoTone(0.0, 0.0, 20.0);            // tono agudo puro
-  printf("\ntecho de GR con tono agudo puro y RANGE 20: %.2f dB\n", top);
+  // --- 3) techo: con RANGE 20 y material muy agudo hay que llegar a 20 dB.
+  // OJO: se hace con un tono REAL a 0.2 (-14 dBFS); con amplitud 0 lo que se
+  // mediria es el defecto del suelo logaritmico (hoy tapado por la puerta).
+  double top = grTone(0.2, HF, 20.0);                // 7 kHz puro
+  printf("\ntecho de GR con tono agudo puro (7 kHz a -14 dBFS) y RANGE 20: %.2f dB\n", top);
   CHECK(top > 19.5, "la GR alcanza el techo de 20 dB (antes se clavaba en 9.4)");
 
   // --- 4) no se dispara con material grave
@@ -110,19 +131,44 @@ int main() {
     CHECK(tRel < 60.0, "la liberacion completa por debajo de 60 ms (925 dB/s)");
   }
 
-  // --- 6) AVISO (sin fallo): con entrada en SILENCIO el detector logaritmico
-  // se apoya en el suelo 1e-12 de las dos bandas, delta -> 0 y la curva pide el
-  // techo: el GR se clava y la primera nota tras un silencio sale ~20 dB abajo
-  // durante ~22 ms. Falta decidir la puerta de nivel (gate) -> ver docs/PLAN.md.
+  // --- 6) puerta de nivel (GATE_DB del DSP, -64 dBFS: el -40 dBu del manual,
+  // con 0 dBFS anclado al techo analogo de +24 dBu). Antes de la puerta, con
+  // silencio las dos bandas leian el suelo logaritmico, delta -> 0 y la curva
+  // pedia el TOPE: GR clavado en 20 dB y la primera nota tras el silencio salia
+  // ~20 dB abajo durante ~22 ms.
   {
     DeEsserDSP d; d.setSampleRate(FS); d.reset();
-    const uint32_t N = 256;
+    const uint32_t N = 256;                 // >1 periodo de 200 Hz: RMS fiable
     std::vector<float> i0(N), i1(N), o0(N), o1(N);
     float *in[2] = {i0.data(), i1.data()}, *out[2] = {o0.data(), o1.data()};
     for (uint32_t i = 0; i < N; ++i) { i0[i] = i1[i] = 0.0f; }
     for (int b = 0; b < 120; ++b) d.processBlock(in, out, N, 1, FC, 20, false, false);
-    printf("\nAVISO (defecto conocido, sin corregir): GR con ENTRADA EN SILENCIO = %.2f dB\n",
-           d.grDb());
+    printf("\nGR con ENTRADA EN SILENCIO: %.2f dB (puerta a -64 dBFS)\n", d.grDb());
+    CHECK(d.grDb() < 0.05, "silencio: sin reduccion (puerta de nivel)");
+
+    double phL = 0, worst = 0;
+    for (int b = 0; b < 4; ++b) {           // primera nota tras el silencio
+      for (uint32_t i = 0; i < N; ++i) {
+        phL += 2 * M_PI * LF / FS;
+        i0[i] = i1[i] = (float)(0.2 * std::sin(phL));
+      }
+      d.processBlock(in, out, N, 1, FC, 20, false, false);
+      double e = 0; for (uint32_t i = 0; i < N; ++i) e += (double)o0[i]*o0[i];
+      double g = 20 * std::log10(std::sqrt(e/N) / (0.2/std::sqrt(2.0)) + 1e-12);
+      printf("  bloque %d tras el silencio: salida/entrada = %+6.2f dB\n", b, g);
+      if (g < worst) worst = g;
+    }
+    CHECK(worst > -1.0, "la nota tras el silencio sale a su nivel (sin hoyo de GR)");
+  }
+
+  // --- 7) la puerta es de NIVEL, no de relacion: material muy debil no reduce
+  // (con el mismo contenido espectral). -80 dBFS fuera, -50 dBFS dentro.
+  {
+    double quiet = grTwoTone(1e-4, 6.0, 20.0);   // LF a -80 dBFS, agudo +6 dB
+    double low   = grTwoTone(3.2e-3, 6.0, 20.0); // LF a -50 dBFS, igual
+    printf("material agudo a -80 dBFS: GR %.2f dB | a -50 dBFS: GR %.2f dB\n", quiet, low);
+    CHECK(quiet < 0.05, "por debajo de la puerta (-64 dBFS): sin reduccion");
+    CHECK(low > 19.5, "a -50 dBFS la puerta esta abierta y reduce a tope");
   }
 
   printf("\nRESULTADO: %s\n", fallos ? "HAY FALLOS" : "OK (RANGE manda 0..20 dB)");

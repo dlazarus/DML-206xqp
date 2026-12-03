@@ -31,6 +31,8 @@ El mini-host (`build/clap_host_test`) ejecuta la batería de checks (params,
 GR, HF ONLY, bypass, estado, render de GUI a PNG) y debe terminar con
 `RESULTADO: TODO OK`.
 
+`test/probe_range` verifica que la reducción recorre todo el 0…20 dB siguiendo
+al mando RANGE, su techo, los transitorios (ataque/release) y la puerta de nivel;
 `test/probe_response` imprime tablas de reducción de ganancia;
 `test/probe_clicks` verifica que conmutar modo/bypass/frecuencia no produce
 clics.
@@ -38,7 +40,9 @@ clics.
 ## Estructura
 
 - `src/dsp.h` — el DSP del de-esser (split Butterworth 2º + todo-paso
-  complementario, detectores tipo RMS en dB, VCA lineal en dB).
+  complementario, detectores tipo RMS en dB, VCA lineal en dB, y puerta de nivel
+  a −64 dBFS: por debajo de ese nivel de banda completa no hay reducción, como
+  en el aparato — no es un umbral de de-essing, que aquí no existe).
 - `src/gui.cpp` — interfaz X11/Cairo (vectorial; la placa estática se
   exportará del mockup HTML — ver `docs/GUI-METHOD.md`).
 - `src/plugin.cpp` — la «glue» CLAP (params, state, gui, audio-ports).
