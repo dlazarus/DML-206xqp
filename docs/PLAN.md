@@ -92,6 +92,54 @@ así que sus estadísticas sirven como estrés, no para fijar THR definitivo.**
   voz natural) para ver hasta dónde llega delta con eses naturales; con ese par
   se fija THR. Mientras, la prueba a oído vale con THR = −4 tal cual.
 
+### Comparacion voz natural vs eses retocadas (3-dic, original-s.wav / test-s.wav)
+
+**AVISO de metodo: los dos ficheros NO son el mismo corte en el mismo punto.**
+Las siluetas de nivel no coinciden (el original tiene silencios en 0.5/0.75/8.9 s
+y el retocado en 5.4/9.9 s), asi que **no hay comparacion frame a frame**: solo
+estadistica agregada. Para un A/B fino hacen falta dos renders de la MISMA
+region, sin mover items.
+
+- Niveles equivalentes: peak −11.6 / −11.1 dBFS, RMS −27.6 / −27.1 dBFS.
+- El refuerzo aplicado, **banda por banda** (ffmpeg `volumedetect`, media/RMS):
+  | banda | original | retocado | delta |
+  |---|---|---|---|
+  | 20–250 | −35.5 | −35.1 | +0.4 |
+  | 250–1k | −30.4 | −30.1 | +0.3 |
+  | 1k–2.5k | −33.9 | −33.5 | +0.4 |
+  | 2.5–5k | −39.8 | −39.6 | +0.2 |
+  | **5–10k** | −44.6 | −41.2 | **+3.4** |
+  | **10–20k** | −48.8 | −44.0 | **+4.8** |
+  O sea: las eses realzadas viven por encima de 5 kHz.
+- `delta` a FREQ 2.5k es **casi igual en los dos** (mediana −5.0 en ambos; p90
+  +0.1 vs +0.3). Explicacion: con split de 2 polos en 2.5k, la banda HF la
+  domina la zona 2.5–5k (−40 dB), que no se tocó; el refuerzo de 5–20k, con menos
+  energia, solo mueve el total HF ~+1.7 dB y el banda-completa ~+0.5 dB.
+- **El detector si lo ve cuando se sube FREQUENCY a la zona de las eses**
+  (p90 de delta, original → retocado):
+  | FREQ | mediana (voz) | p90 original | p90 retocado | separacion |
+  |---|---|---|---|---|
+  | 2.5k | −5.0 | +0.1 | +0.3 | +0.2 dB |
+  | 5k | −9.3 | **−0.2** | **+1.0** | **+1.2 dB** |
+  | 8k | −12.8 | −1.0 | +0.6 | +1.6 dB |
+- Consecuencia de disenio (fiel, no es un defecto): **FREQUENCY no solo elige
+  "donde", tambien "cuanto"** — delta cae ~4 dB por octava al subir FREQUENCY,
+  y el umbral es UNA constante sin compensacion (en el aparato es el trim unico
+  "THR OFFSET", con el offset fijo HP 10K / FBW 7K3 ≈ 2.7 dB). Subir FREQUENCY
+  vuelve la maquina mas perezosa; por eso el manual manda "barrer" el mando.
+- Candidatos de THR, con su razon:
+  - **−4.0** (actual): máxima sensibilidad a la diferencia entre natural y realzado
+    (el histograma tiene su maxima densidad en −5..−3, ahi un +1 dB cruza la
+    rodilla); pero actua ~36 % del tiempo a FREQ 2.5k, colas de palabra incluidas.
+  - **−2.7**: ancla analogica — el offset de entrada HP(+2.7 dB) contra FBW
+    pone el balance del comparador ahi (ver esquemas de servicio).
+  - **−2.0**: la voz sonorada (−5..−9) queda fuera y solo entran los momentos
+    HF-dominantes (~20 % del tiempo).
+- Sesion de oido propuesta con este material: **FREQ 5 kHz, RANGE 5 (NORM),
+  THR −4 tal cual**: ahi la voz limpia queda a ~−9 dB (lejos de la rodilla) y
+  las eses naturales/realzadas cruzan. Comparar con FREQ 2.5k (mas tiempo
+  reduciendo, mas "tragado").
+
 ### Puerta de nivel: **CORREGIDO (3-dic)**
 - Defecto medido antes de arreglarlo: con **entrada en silencio** el GR se
   clavaba en el tope (20 dB con RANGE 20) y la primera nota tras un silencio
