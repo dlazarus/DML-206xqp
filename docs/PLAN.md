@@ -65,17 +65,38 @@
   sensible** (una senoidal pura en la zona de la joroba, ~2×FC, pide tope de
   GR). El 1 kHz con FREQ 2.5k cae justo en la rodilla (delta ≈ −4.2 dB).
 
-### Batería ciega de RANGE (en curso): ¿es 5 dB (centro del NORM) el ideal?
+### Batería ciega de RANGE — 2ª ronda, con el control correcto (en curso)
 
-5 ítems barajados en `~/Documents/REAPER Media/dml-range-ciego/`: RANGE **3, 4,
-5, 6** con el resto por defecto (THR −2.0, FREQ 2.5k, SLOPE 8) **más la toma
-seca como control ciego** (`DRY=1`). Medido: GR medio 0.57/0.75/0.92/1.08 dB
-(RANGE 3/4/5/6) y ~19.9 % del tiempo reduciendo en todos (el % no cambia: lo
-que hace RANGE es la *profundidad*, no la frecuencia de aparición).
-El control seco se genera pasando por el mismo camino con RANGE 0 (la salida
-queda **bit a bit igual** a la entrada — verificado con MD5 en float32 —) y en
-el mismo formato, para que no se delate por tamaño ni por formato. Clave en su
-`INDEX.txt`.
+**La primera tanda estaba mal planteada** (`dml-range-ciego/`): meter la toma
+natural como control contra sí misma procesada no vale — la comparación útil es
+**"¿el de-esser devuelve a una voz con eses de más el aspecto de la voz
+natural?"**. O sea: se procesa `test-s.wav` (eses exageradas a propósito) y el
+control ciego es `original-s.wav` (la misma toma, natural). Si el de-esser hace
+su trabajo, alguna variante procesada debería preferirse a la retocada y
+acercarse (o empatar) con la natural.
+
+Tanda en `~/Documents/REAPER Media/dml-esser-natural/` (barajada, clave en su
+`INDEX.txt`): **RANGE 3, 4, 5, 6 y 8** con el resto por defecto (THR −2.0,
+FREQ 2.5k, SLOPE 8) + **control = la toma natural**.
+
+| ítems | RANGE | GR medio | %reduc |
+|---|---|---|---|
+| procesado (eses de mas) | 3 | 0.59 | 20.8 % |
+| procesado | 4 | 0.78 | 20.8 % |
+| procesado | 5 | 0.95 | 20.8 % |
+| procesado | 6 | 1.13 | 20.8 % |
+| procesado | 8 | 1.45 | 20.8 % |
+| **control** | — (natural) | 0 | — |
+
+Por medida, el exceso de la retocada sobre la natural es de ~**1.3 dB** en las
+frames afectadas (y +3.4/+4.8 dB integrando 5–10k / 10–20k): eso pide un GR de
+~1.3 dB en esas frames, o sea **RANGE 5–6 por medida**. Si tu voto cae ahí, se
+confirman de golpe el THR −2.0 y el centro del NORM.
+
+La opción `CONTROL=<fichero>` de `tools/battery.sh` mete ese control dentro del
+barajado y lo pasa por ffmpeg a float32 (audio **bit a bit** el original,
+verificado con MD5) para que no se delate por tamaño (84 bytes de diferencia de
+metadatos) ni por profundidad de bits.
 
 ### Voto a oído de la batería a ciegas (3-dic) → **THR_DB = −2.0**
 

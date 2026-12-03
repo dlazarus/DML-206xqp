@@ -137,12 +137,23 @@ Reglas del hook (para que no se convierta en un "extra" del port):
 elegir a oído (matriz `THRS` × `FREQS` × `RANGES`, con `BLIND=1` los baraja y
 los llama `bat01…`, dejando la clave en `INDEX.txt`; con `DRY=1` se cuela la
 toma **seca** como control ciego, generada por el mismo camino con RANGE 0 —
-sale bit a bit igual a la entrada y en el mismo formato, así que no se delata).
-Salida fuera del git. Ejemplo de prueba ciega de un solo mando:
+sale bit a bit igual a la entrada y en el mismo formato, así que no se delata;
+con `CONTROL=otro.wav` el control ciego es **otro fichero**, pasado a float32
+por ffmpeg —audio bit a bit el original, verificado con MD5—).
+Salida fuera del git.
+
+**Nota metodológica (aprendida a golpes).** Meter una toma natural contra su
+propia versión procesada **no vale como prueba**: la que tiene más eses gana por
+definición. El control ciego tiene que ser el **objetivo** (la voz natural) y el
+material de entrada, el **problema** (la misma toma con las eses subidas).
+Así se pregunta de verdad si el aparato *devuelve* la voz a su estado natural:
 
 ```bash
-BLIND=1 DRY=1 THRS="-2.0" FREQS="2500" RANGES="3 4 5 6" \
-  ./tools/battery.sh voz.wav ~/Documents/REAPER\ Media/dml-range-ciego
+# RANGE a prueba, con la voz natural como control ciego metido en el barajado
+BLIND=1 CONTROL=~/Documents/REAPER\ Media/original-s.wav \
+  THRS="-2.0" FREQS="2500" RANGES="3 4 5 6 8" \
+  ./tools/battery.sh ~/Documents/REAPER\ Media/test-s.wav \
+  ~/Documents/REAPER\ Media/dml-esser-natural
 ```
 
 ## Extras del aparato NO portados (decisión: sin extras)

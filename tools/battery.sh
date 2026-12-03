@@ -11,6 +11,11 @@
 # Listas configurables por variable de entorno:
 #   THRS="-4.0 -2.7 -2.0"  FREQS="2500 5000"  RANGES="5 12"
 #   SLOPES="8"             (DML_SLOPE_X; por defecto la del codigo)
+#   BLIND=1                baraja y llama a los items bat01.. (clave en INDEX.txt)
+#   DRY=1                  cuela la propia toma sin procesar como control ciego
+#   CONTROL=otro.wav       el control ciego es OTRO fichero (p.ej. la toma
+#                          natural contra la que se compara el resultado de
+#                          procesar una toma con eses de mas)
 #
 # Los WAV de salida NO van al git: por defecto van a /tmp/dml-bateria.
 set -euo pipefail
@@ -20,6 +25,8 @@ IN="${1:-}"
 OUT="${2:-/tmp/dml-bateria}"
 if [ -z "$IN" ]; then echo "uso: ./tools/battery.sh pista.wav [outdir]"; exit 2; fi
 if [ ! -x build/probe_wav ]; then echo "compila antes: ./build.sh"; exit 2; fi
+SR=$(ffprobe -v error -select_streams a:0 -show_entries stream=sample_rate \
+      -of csv=p=0 "$IN" 2>/dev/null || echo 48000)
 
 THRS="${THRS:--4.0 -2.7 -2.0}"
 FREQS="${FREQS:-2500 5000}"
@@ -39,11 +46,19 @@ echo "-------------------------------------------------------------------------"
 # queda en INDEX.txt; no abrirlo hasta terminar la escucha).
 # Con DRY=1 entra ademas la toma SECA (sin procesar) como una variante mas:
 # control ciego para ver si el bicho mejora de verdad o solo "hace algo".
+# Con CONTROL=otro.wav el control ciego es OTRO fichero (p.ej. la toma natural
+# contra la que se compara el resultado de procesar una toma con eses de mas).
+# Se convierte a float32 con ffmpeg para que ni el formato ni el tamano lo
+# delaten; sin ffmpeg se copia tal cual.
 COMBOS=""
 for sl in $SLOPES; do for thr in $THRS; do for fq in $FREQS; do for rng in $RANGES; do
   COMBOS+="$thr $fq $rng $sl"$'\n'
 done; done; done; done
 if [ "${DRY:-0}" = "1" ]; then COMBOS+="seco - - -"$'\n'; fi
+if [ -n "${CONTROL:-}" ]; then
+  [ -f "$CONTROL" ] || { echo "CONTROL no existe: $CONTROL"; exit 2; }
+  COMBOS+="control - - -"$'\n'
+fi
 BLIND="${BLIND:-0}"
 if [ "$BLIND" = "1" ]; then COMBOS=$(printf '%s' "$COMBOS" | shuf); fi
 
@@ -56,6 +71,16 @@ while read -r thr fq rng sl; do
  tag="${tag}_f${fq}_r${rng}_sl${sl}"
  if [ "$BLIND" = "1" ]; then tag=$(printf "bat%02d" $n); fi
  f="$OUT/$tag.wav"
+ if [ "$thr" = "control" ]; then         # control ciego: OTRO fichero dado
+   if command -v ffmpeg >/dev/null 2>&1; then
+     ffmpeg -v error -y -i "$CONTROL" -c:a pcm_f32le -ar "$SR" -ac 2 "$f" >/dev/null 2>&1 || true
+   else
+     cp "$CONTROL" "$f"
+   fi
+   printf "%-30s %6s %6s %6s %9s %8s %9s %8s\n" "$tag" "CONTROL" "-" "-" "-" "-" "-" "-" \
+          | tee -a "$OUT/INDEX.txt"
+   continue
+ fi
  if [ "$thr" = "seco" ]; then            # control: la toma tal cual, sin procesar
    # Se pasa por el MISTO camino (RANGE 0 => GR forzado a 0 => salida identica a
    # la entrada, en float32): asi el control ciego no se delata por el formato
