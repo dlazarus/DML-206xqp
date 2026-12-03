@@ -65,6 +65,18 @@
   sensible** (una senoidal pura en la zona de la joroba, ~2×FC, pide tope de
   GR). El 1 kHz con FREQ 2.5k cae justo en la rodilla (delta ≈ −4.2 dB).
 
+### Batería ciega de RANGE (en curso): ¿es 5 dB (centro del NORM) el ideal?
+
+5 ítems barajados en `~/Documents/REAPER Media/dml-range-ciego/`: RANGE **3, 4,
+5, 6** con el resto por defecto (THR −2.0, FREQ 2.5k, SLOPE 8) **más la toma
+seca como control ciego** (`DRY=1`). Medido: GR medio 0.57/0.75/0.92/1.08 dB
+(RANGE 3/4/5/6) y ~19.9 % del tiempo reduciendo en todos (el % no cambia: lo
+que hace RANGE es la *profundidad*, no la frecuencia de aparición).
+El control seco se genera pasando por el mismo camino con RANGE 0 (la salida
+queda **bit a bit igual** a la entrada — verificado con MD5 en float32 —) y en
+el mismo formato, para que no se delate por tamaño ni por formato. Clave en su
+`INDEX.txt`.
+
 ### Voto a oído de la batería a ciegas (3-dic) → **THR_DB = −2.0**
 
 16 variantes, toma natural, escucha atenta del usuario (categorías: "S

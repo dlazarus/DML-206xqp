@@ -35,8 +35,9 @@ Para **calibrar la rodilla a oído** sin recompilar existe un hook de
 depuración (nada que ver con el frontal, que no tiene umbral):
 `DML_THR_DB=-2.7 reaper` cambia el umbral de la comparación en esa sesión, y
 `./tools/battery.sh voz.wav [outdir]` genera una batería de archivos ya
-procesados (matriz THR × FREQ × RANGE; con `BLIND=1` salen barajados como
-`bat01…` y la clave queda en `INDEX.txt`). Detalle en `docs/RESEARCH.md`.
+procesados (matriz `THRS` × `FREQS` × `RANGES`; con `BLIND=1` salen barajados
+como `bat01…` y la clave queda en `INDEX.txt`; con `DRY=1` se cuela además la
+toma **seca** como control ciego). Detalle en `docs/RESEARCH.md`.
 
 `test/probe_wav` analiza una pista real (una voz de verdad) con el detector del
 plugin: `delta` a lo largo de la toma, histograma y barrido de la rodilla; es la

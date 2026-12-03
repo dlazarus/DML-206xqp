@@ -135,7 +135,15 @@ Reglas del hook (para que no se convierta en un "extra" del port):
 
 `tools/battery.sh` genera con él una **batería de archivos procesados** para
 elegir a oído (matriz `THRS` × `FREQS` × `RANGES`, con `BLIND=1` los baraja y
-los llama `bat01…`, dejando la clave en `INDEX.txt`). Salida fuera del git.
+los llama `bat01…`, dejando la clave en `INDEX.txt`; con `DRY=1` se cuela la
+toma **seca** como control ciego, generada por el mismo camino con RANGE 0 —
+sale bit a bit igual a la entrada y en el mismo formato, así que no se delata).
+Salida fuera del git. Ejemplo de prueba ciega de un solo mando:
+
+```bash
+BLIND=1 DRY=1 THRS="-2.0" FREQS="2500" RANGES="3 4 5 6" \
+  ./tools/battery.sh voz.wav ~/Documents/REAPER\ Media/dml-range-ciego
+```
 
 ## Extras del aparato NO portados (decisión: sin extras)
 

@@ -37,10 +37,13 @@ echo "-------------------------------------------------------------------------"
 # Lista de combinaciones (una por linea). Con BLIND=1 se barajan y los archivos
 # se llaman bat01..batNN: asi se puntua sin saber que es cada uno (la clave
 # queda en INDEX.txt; no abrirlo hasta terminar la escucha).
+# Con DRY=1 entra ademas la toma SECA (sin procesar) como una variante mas:
+# control ciego para ver si el bicho mejora de verdad o solo "hace algo".
 COMBOS=""
 for sl in $SLOPES; do for thr in $THRS; do for fq in $FREQS; do for rng in $RANGES; do
   COMBOS+="$thr $fq $rng $sl"$'\n'
 done; done; done; done
+if [ "${DRY:-0}" = "1" ]; then COMBOS+="seco - - -"$'\n'; fi
 BLIND="${BLIND:-0}"
 if [ "$BLIND" = "1" ]; then COMBOS=$(printf '%s' "$COMBOS" | shuf); fi
 
@@ -53,6 +56,15 @@ while read -r thr fq rng sl; do
  tag="${tag}_f${fq}_r${rng}_sl${sl}"
  if [ "$BLIND" = "1" ]; then tag=$(printf "bat%02d" $n); fi
  f="$OUT/$tag.wav"
+ if [ "$thr" = "seco" ]; then            # control: la toma tal cual, sin procesar
+   # Se pasa por el MISTO camino (RANGE 0 => GR forzado a 0 => salida identica a
+   # la entrada, en float32): asi el control ciego no se delata por el formato
+   # ni por el tamano del archivo.
+   ./build/probe_wav "$IN" 2500 0 0 -o "$f" >/dev/null 2>   DML_THR_DB="$thr" ./build/probe_wav "$IN" 2500 0 0 -o "$f" >/dev/null 2>&1 || true1 || true
+   printf "%-30s %6s %6s %6s %9s %8s %9s %8s\n" "$tag" "seco" "-" "-" "-" "-" "-" "-" \
+          | tee -a "$OUT/INDEX.txt"
+   continue
+ fi
     txt=$(DML_THR_DB="$thr" DML_SLOPE_X="$sl" ./build/probe_wav "$IN" "$fq" "$rng" 0 -o "$f" 2>/dev/null || true)
     res=$(sed -n 's/^RESUMEN //p' <<<"$txt" || true)
     gr=$(sed -n 's/.*grmed=\([0-9.]*\).*/\1/p' <<<"$res" || true)
