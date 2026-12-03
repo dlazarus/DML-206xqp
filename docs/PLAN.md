@@ -88,17 +88,16 @@ así que sus estadísticas sirven como estrés, no para fijar THR definitivo.**
 - Δ por FREQ (mediana): 1.2k −1.8 | 1.8k −3.3 | 2.5k −5.0 | 3.5k −7.2 |
   5k −9.7 | 8k −13.3 → ~−4 dB por octava; el pico de las eses sigue en ~0…+1.6
   a todas las frecuencias.
-- Pendiente para el calibrado: hace falta la **misma toma sin retocar** (o una
-  voz natural) para ver hasta dónde llega delta con eses naturales; con ese par
-  se fija THR. Mientras, la prueba a oído vale con THR = −4 tal cual.
+- ~~Pendiente: hace falta la misma toma sin retocar~~ **Hecho**: ver la sección
+  siguiente (par alineado original/retocada).
 
 ### Comparacion voz natural vs eses retocadas (3-dic, original-s.wav / test-s.wav)
 
-**AVISO de metodo: los dos ficheros NO son el mismo corte en el mismo punto.**
-Las siluetas de nivel no coinciden (el original tiene silencios en 0.5/0.75/8.9 s
-y el retocado en 5.4/9.9 s), asi que **no hay comparacion frame a frame**: solo
-estadistica agregada. Para un A/B fino hacen falta dos renders de la MISMA
-region, sin mover items.
+**Alineacion verificada** (la primera version del original NO estaba alineada —
+silencios en 0.5/0.75/8.9 s frente a 5.4/9.9 s—; el usuario la re-renderizo a
+mano). Con la version nueva: **correlacion de envolvente 0.977 con desfase
+0 ms**, asi que SI hay comparacion frame a frame. Herramienta:
+`probe_wav A.wav [freq] [range] [mode] --diff B.wav`.
 
 - Niveles equivalentes: peak −11.6 / −11.1 dBFS, RMS −27.6 / −27.1 dBFS.
 - El refuerzo aplicado, **banda por banda** (ffmpeg `volumedetect`, media/RMS):
@@ -115,13 +114,23 @@ region, sin mover items.
   +0.1 vs +0.3). Explicacion: con split de 2 polos en 2.5k, la banda HF la
   domina la zona 2.5–5k (−40 dB), que no se tocó; el refuerzo de 5–20k, con menos
   energia, solo mueve el total HF ~+1.7 dB y el banda-completa ~+0.5 dB.
-- **El detector si lo ve cuando se sube FREQUENCY a la zona de las eses**
-  (p90 de delta, original → retocado):
-  | FREQ | mediana (voz) | p90 original | p90 retocado | separacion |
+- **Medida frame a frame con la toma ya alineada** (`delta(B) − delta(A)`,
+  6000 pares de 2.7 ms, RANGE 5):
+
+  | FREQ | media \|dif\| | pares con \|dif\|>1 dB | en esos pares: ΔA / ΔB | con THR −4: reduce A / B |
   |---|---|---|---|---|
-  | 2.5k | −5.0 | +0.1 | +0.3 | +0.2 dB |
-  | 5k | −9.3 | **−0.2** | **+1.0** | **+1.2 dB** |
-  | 8k | −12.8 | −1.0 | +0.6 | +1.6 dB |
+  | 2.5k | 0.11 dB | 3.2 % (193) | −3.7 / −2.1 dB | 52 % / 70 % |
+  | 5k   | 0.16 dB | 5.2 % (309) | −3.8 / −2.8 dB | 51 % / 59 % |
+
+  Desfase medio en esos pares **+1.3 dB** (mediana +1.5, p90 +3.4, max +5.1 en
+  2.5k; max +6.4 en 5k).
+  **Correccion**: la tabla «p90 +1.2 dB a 5k» que puse antes estaba medida sobre
+  la toma **desalineada**; con la alineada la mediana de `dif` es ~0.00 dB y el
+  efecto queda **concentrado** en el 3–5 % de los frames, que son los de la ese.
+- Que un refuerzo de +3.4/+4.8 dB mueva Δ solo ~+1.3 dB **es propio del diseño
+  en log**, no un fallo: Δ es una relación contra la banda completa y la energía
+  realzada es minoritaria en las dos bandas. El aparato, igual: no «persigue» el
+  nivel de la ese, pregunta *¿manda el agudo?* y aplica el RANGE.
 - Consecuencia de disenio (fiel, no es un defecto): **FREQUENCY no solo elige
   "donde", tambien "cuanto"** — delta cae ~4 dB por octava al subir FREQUENCY,
   y el umbral es UNA constante sin compensacion (en el aparato es el trim unico
@@ -135,10 +144,13 @@ region, sin mover items.
     pone el balance del comparador ahi (ver esquemas de servicio).
   - **−2.0**: la voz sonorada (−5..−9) queda fuera y solo entran los momentos
     HF-dominantes (~20 % del tiempo).
-- Sesion de oido propuesta con este material: **FREQ 5 kHz, RANGE 5 (NORM),
-  THR −4 tal cual**: ahi la voz limpia queda a ~−9 dB (lejos de la rodilla) y
-  las eses naturales/realzadas cruzan. Comparar con FREQ 2.5k (mas tiempo
-  reduciendo, mas "tragado").
+- Sesion de oido con este material: **FREQ 2.5k (las 12 en punto del manual),
+  RANGE 5 (NORM), THR −4 tal cual**. Con la toma alineada se ve que los pares de
+  la ese caen en Δ ≈ −3.7, justo encima de la rodilla: THR −4 pilla ~la mitad de
+  las eses naturales y ~70 % de las realzadas. Subir FREQUENCY a 5k (Δ medio
+  −9.3) sirve para comprobar el acople FREQUENCY↔umbral, no como punto de
+  partida. THR −2 dejaria pasar casi todas las eses naturales (solo reduce el
+  ~20 % del tiempo).
 
 ### Puerta de nivel: **CORREGIDO (3-dic)**
 - Defecto medido antes de arreglarlo: con **entrada en silencio** el GR se
