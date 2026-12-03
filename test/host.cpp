@@ -3,6 +3,7 @@
 #include <dlfcn.h>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <cstdint>
 #include <vector>
@@ -28,6 +29,12 @@ static int g_fail = 0;
     if (cond) printf("  ok   : %s\n", msg);                         \
     else { printf("  FALLO: %s\n", msg); g_fail = 1; }              \
   } while (0)
+
+// El hook de calibracion por entorno (DML_THR_DB / DML_SLOPE_X, ver dsp.h)
+// cambia las MAGNITUDES de GR que espera esta bateria. Con hook activo, los
+// checks de "cuanto" se omiten (con aviso) en lugar de fallar: siguen de
+// utilidad para barrer la rodilla sin romper ./build.sh.
+static int g_calhook = 0;
 
 // ---- colas de eventos ------------------------------------------------------
 static uint32_t zero_size(const clap_input_events_t *) { return 0; }
@@ -107,6 +114,10 @@ static bool finiteBuf(const float *p, uint32_t n) {
 int main(int argc, char **argv) {
   const char *path = argc > 1 ? argv[1] : "dml206xqp.clap";
   printf("== DML-206xqp :: mini-host CLAP ==\n");
+  g_calhook = (std::getenv("DML_THR_DB") || std::getenv("DML_SLOPE_X")) ? 1 : 0;
+  if (g_calhook)
+    printf("  AVISO: hook de calibracion por entorno -> se omiten los checks de\n"
+           "         magnitud de GR (la bateria por defecto es sin hook)\n");
 
   void *lib = dlopen(path, RTLD_NOW);
   if (!lib) { printf("dlopen: %s\n", dlerror()); return 1; }
@@ -235,7 +246,9 @@ int main(int argc, char **argv) {
     hfOut1 = goertzel(outL, N, 6000, FS);
     printf("       GR modo NORMAL: amplitud 6k in=%.4f out=%.4f (%.1f dB)\n",
            hfIn, hfOut1, 20 * log10(hfOut1 / hfIn + 1e-12));
-    CHECK(hfOut1 < hfIn * 0.63, "HF excesivo: al menos -4 dB de GR con RANGE 20");
+    if (g_calhook) printf("  info : HF excesivo: %.1f dB (check de magnitud omitido por hook)\n",
+                          20 * (hfOut1 > 0 ? std::log10(hfOut1 / hfIn) : 0.0));
+    else CHECK(hfOut1 < hfIn * 0.63, "HF excesivo: al menos -4 dB de GR con RANGE 20");
   }
 
   // ---- RANGE 0: transparente incluso con sibilancia
@@ -264,7 +277,9 @@ int main(int argc, char **argv) {
     printf("       HF ONLY: 100 Hz %+.1f dB, 8k %+.1f dB\n",
            20 * log10(loOut / loIn + 1e-12), 20 * log10(hiOut / hiIn + 1e-12));
     CHECK(loOut > loIn * 0.85 && loOut < loIn * 1.15, "HF ONLY: graves intactos (+/-1.4 dB)");
-    CHECK(hiOut < hiIn * 0.75, "HF ONLY: el 8k si se atenua");
+    if (g_calhook) printf("  info : HF ONLY 8k: %.1f dB (check de magnitud omitido por hook)\n",
+                          hiOut > 0 ? 20 * std::log10(hiOut / hiIn) : -999.0);
+    else CHECK(hiOut < hiIn * 0.75, "HF ONLY: el 8k si se atenua");
 
     // mismo sinal en NORMAL: los 100 Hz caen tambien (GR banda ancha)
     setParams({{P_MODE, 0.0}});
@@ -273,7 +288,9 @@ int main(int argc, char **argv) {
     p->process(p, &pr);
     double loOutN = goertzel(outL, N, 100, FS);
     printf("       NORMAL: 100 Hz %+.1f dB\n", 20 * log10(loOutN / loIn + 1e-12));
-    CHECK(loOutN < loIn * 0.8, "NORMAL: la GR banda ancha alcanza a los graves");
+    if (g_calhook) printf("  info : NORMAL 100 Hz: %.1f dB (check de magnitud omitido por hook)\n",
+                          loOutN > 0 ? 20 * std::log10(loOutN / loIn) : -999.0);
+    else CHECK(loOutN < loIn * 0.8, "NORMAL: la GR banda ancha alcanza a los graves");
   }
 
   // ---- plumbing de params: eventos del host

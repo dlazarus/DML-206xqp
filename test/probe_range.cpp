@@ -13,6 +13,7 @@
 
 #include <cstdio>
 #include <cmath>
+#include <cstdlib>
 #include <vector>
 #include "dsp.h"
 
@@ -63,6 +64,15 @@ int main() {
     printf("  %s : %s\n", ok ? "ok  " : "FALLO", msg);
     if (!ok) ++fallos;
   };
+  // Con el hook de calibracion por entorno (DML_THR_DB / DML_SLOPE_X) cambian
+  // las MAGNITUDES esperadas: esos checks se omiten con aviso, no fallan.
+  const bool calhook = std::getenv("DML_THR_DB") || std::getenv("DML_SLOPE_X");
+  if (calhook) printf("AVISO: hook de calibracion activo -> se omiten los checks\n"
+                      "       de magnitud (la bateria por defecto es sin hook)\n\n");
+  auto CHECKCAL = [&](bool ok, const char *msg) {
+    if (calhook) printf("  info : %s (magnitud omitida por hook)\n", msg);
+    else CHECK(ok, msg);
+  };
 
   printf("== probe_range: techo de la curva y escala del RANGE ==\n");
   printf("fc=%.0f Hz, tono grave %.0f Hz a 0.2 + agudo %.0f Hz (rel barrida)\n\n",
@@ -83,19 +93,19 @@ int main() {
     worst = std::max(worst, std::fabs(g - r));
     printf("  %6.1f %8.2f %10.2f\n", r, g, g - r);
   }
-  CHECK(worst < 0.5, "GR sigue al RANGE en toda la escala 0..20 dB");
+  CHECKCAL(worst < 0.5, "GR sigue al RANGE en toda la escala 0..20 dB");
 
   // --- 3) techo: con RANGE 20 y material muy agudo hay que llegar a 20 dB.
   // OJO: se hace con un tono REAL a 0.2 (-14 dBFS); con amplitud 0 lo que se
   // mediria es el defecto del suelo logaritmico (hoy tapado por la puerta).
   double top = grTone(0.2, HF, 20.0);                // 7 kHz puro
   printf("\ntecho de GR con tono agudo puro (7 kHz a -14 dBFS) y RANGE 20: %.2f dB\n", top);
-  CHECK(top > 19.5, "la GR alcanza el techo de 20 dB (antes se clavaba en 9.4)");
+  CHECKCAL(top > 19.5, "la GR alcanza el techo de 20 dB (antes se clavaba en 9.4)");
 
   // --- 4) no se dispara con material grave
   double lowGr = grTwoTone(0.2, -24.0, 20.0);        // agudo 24 dB por debajo
   printf("GR con agudo -24 dB (material grave): %.2f dB\n", lowGr);
-  CHECK(lowGr < 0.2, "material grave puro: sin reduccion falsa");
+  CHECKCAL(lowGr < 0.2, "material grave puro: sin reduccion falsa");
 
   // --- 5) transitorios: el ataque y el release quedan dentro de lo medible.
   // El "antes/despues" es el tono GRAVE solo (voz sonorada sin eses): si se
@@ -127,8 +137,8 @@ int main() {
     }
     printf("ataque 63%%: %.1f ms (con detector RMS de 10 ms) | release total: %.1f ms\n",
            t63, tRel);
-    CHECK(t63 > 0 && t63 < 25.0, "el ataque alcanza el 63% en menos de 25 ms");
-    CHECK(tRel < 60.0, "la liberacion completa por debajo de 60 ms (925 dB/s)");
+    CHECKCAL(t63 > 0 && t63 < 25.0, "el ataque alcanza el 63% en menos de 25 ms");
+    CHECKCAL(tRel < 60.0, "la liberacion completa por debajo de 60 ms (925 dB/s)");
   }
 
   // --- 6) puerta de nivel (GATE_DB del DSP, -64 dBFS: el -40 dBu del manual,
@@ -168,7 +178,7 @@ int main() {
     double low   = grTwoTone(3.2e-3, 6.0, 20.0); // LF a -50 dBFS, igual
     printf("material agudo a -80 dBFS: GR %.2f dB | a -50 dBFS: GR %.2f dB\n", quiet, low);
     CHECK(quiet < 0.05, "por debajo de la puerta (-64 dBFS): sin reduccion");
-    CHECK(low > 19.5, "a -50 dBFS la puerta esta abierta y reduce a tope");
+    CHECKCAL(low > 19.5, "a -50 dBFS la puerta esta abierta y reduce a tope");
   }
 
   printf("\nRESULTADO: %s\n", fallos ? "HAY FALLOS" : "OK (RANGE manda 0..20 dB)");

@@ -65,6 +65,19 @@
   sensible** (una senoidal pura en la zona de la joroba, ~2×FC, pide tope de
   GR). El 1 kHz con FREQ 2.5k cae justo en la rodilla (delta ≈ −4.2 dB).
 
+### Calibración de THR: **en curso — pendiente el voto a oído**
+- Batería a ciegas generada (3-dic): 16 variantes (THR −4.0/−2.7/−2.0/−1.0 ×
+  FREQ 2.5k/5k × RANGE 5/12) sobre la toma **natural** alineada, en
+  `~/Documents/REAPER Media/dml-bateria/` (fuera del git), barajadas como
+  `bat01…bat16`; la clave, en su `INDEX.txt`.
+- Medido de cada variante (instantáneo, SLOPE 8): GR medio 0.62…3.48 dB,
+  % del tiempo reduciendo 12.8…35.7 %. El oído decide; con el voto se fija
+  `THR_DB` (y en su caso FREQ de fábrica) en `src/dsp.h` + docs.
+- Cuidado con el **sesgo de sonoridad**: las variantes que reducen más suenan
+  más bajas (RMS −0.6…−2.6 dB por debajo del original). Vale comparar el
+  *carácter* de la ese y del cuerpo de la voz, no el nivel; si hace falta, se
+  genera otra batería con compensación de RMS.
+
 ### Baseline de calibración con voz real (3-dic, `~/Documents/REAPER Media/test-s.wav`)
 
 Pista de terceros (16 s, 48 kHz, 24 bit, estéreo; el usuario retocó a mano el
@@ -226,6 +239,13 @@ mano). Con la version nueva: **correlacion de envolvente 0.977 con desfase
   GR medio/p95/% al tope), traza cada 250 ms y, con `-o`, el procesado en
   float32 para oír fuera de la DAW. No entra en `./build.sh` (necesita un WAV).
   No versionar pistas de terceros: analizarlas desde fuera del repo (`~/Documents`).
+- Hook de calibración (solo depuración): `DML_THR_DB=-2.7 ./build/probe_wav …`
+  o `DML_THR_DB=-2.7 reaper` (también `DML_SLOPE_X`). Avisa por stderr; sin la
+  variable usa los valores del código. No es parámetro ni control del frontal.
+- `./tools/battery.sh voz.wav [outdir]` → batería de archivos procesados
+  (matriz `THRS` × `FREQS` × `RANGES`); `BLIND=1` los baraja como `bat01…` y
+  deja la clave en `INDEX.txt`. Salida fuera del git (por defecto
+  `/tmp/dml-bateria`).
 - `./build.sh install` → `~/.clap/dml206xqp.clap`.
 - Mockup en el navegador: `file://.../mockup/index.html`
   (Firefox flatpak falla a veces a la primera; reintentar o pegar la URL).

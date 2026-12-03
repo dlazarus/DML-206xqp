@@ -98,7 +98,7 @@ static bool writeWav(const char *path, double sr, const std::vector<float> &il,
 struct Run {
   std::vector<double> t, delta, full, gr;
   std::vector<float> il, ir, ol, orr;
-  double sr = 48000, peak = 0, rms = 0;
+  double sr = 48000, peak = 0, rms = 0, thr = 0, slope = 0;
   long frames = 0;
 };
 
@@ -120,6 +120,7 @@ static bool runFile(const char *path, double freq, double range, bool hfOnly, Ru
   r.rms = std::sqrt(e / frames);
 
   DeEsserDSP d; d.setSampleRate(w.sr); d.reset();
+  r.thr = d.thrDb(); r.slope = d.slopeX();
   const uint32_t N = 128;
   std::vector<float> b0(N), b1(N), o0(N), o1(N);
   float *in[2] = {b0.data(), b1.data()}, *outp[2] = {o0.data(), o1.data()};
@@ -170,10 +171,11 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[i], "--diff") && i+1 < argc) diff = argv[i+1];
   }
 
-  printf("== probe_wav ==\najuste : FREQ=%.0f Hz  RANGE=%.1f dB  %s   (rodilla THR=%.1f, SLOPE=%.1f)\n",
-         freq, range, hfOnly ? "HF ONLY" : "NORMAL", DeEsserDSP::THR_DB, DeEsserDSP::SLOPE_X);
+  printf("== probe_wav ==\n");
 
   Run A; if (!runFile(argv[1], freq, range, hfOnly, A)) return 1;
+  printf("ajuste : FREQ=%.0f Hz  RANGE=%.1f dB  %s   (rodilla THR=%.2f, SLOPE=%.2f)\n",
+         freq, range, hfOnly ? "HF ONLY" : "NORMAL", A.thr, A.slope);
   printf("\nA: %s\n   sr %.0f  dur %.2f s  peak %6.2f dBFS  RMS %6.2f dBFS\n",
          base(argv[1]), A.sr, (double)A.frames / A.sr,
          20*std::log10(A.peak + 1e-12), 20*std::log10(A.rms + 1e-12));
@@ -202,7 +204,7 @@ int main(int argc, char **argv) {
     for (double thr = -14; thr <= 0.5; thr += 1) {
       double sum = 0, atop = 0; size_t nRed = 0; std::vector<double> gs;
       for (double dl : r.delta) {
-        double ex = dl - thr, g = ex <= 0 ? 0.0 : std::min(ex * DeEsserDSP::SLOPE_X, range);
+        double ex = dl - thr, g = ex <= 0 ? 0.0 : std::min(ex * r.slope, range);
         gs.push_back(g); sum += g; if (g > 0.05) ++nRed; if (g >= range - 0.05) ++atop;
       }
       std::sort(gs.begin(), gs.end());
@@ -218,6 +220,20 @@ int main(int argc, char **argv) {
     double sg = 0; for (double g : r.gr) sg += g;
     printf("\nGR con este ajuste: medio %.2f dB  maximo %.2f dB  (RANGE %.1f)\n",
            sg / r.gr.size(), *std::max_element(r.gr.begin(), r.gr.end()), range);
+
+    // Una linea maquina, con el THR/SLOPE EFECTIVOS (incluye el hook por
+    // entorno): la usa tools/battery.sh para su indice.
+    {
+      double sum = 0, atop = 0; size_t nRed = 0;
+      for (double dl : r.delta) {
+        double ex = dl - r.thr, g = ex <= 0 ? 0.0 : std::min(ex * r.slope, range);
+        sum += g; if (g > 0.05) ++nRed; if (g >= range - 0.05) ++atop;
+      }
+      printf("RESUMEN thr=%.2f slope=%.2f freq=%.0f range=%.1f reduc=%.1f%% "
+             "grmed=%.2f grmax=%.2f tope=%.1f%%\n",
+             r.thr, r.slope, freq, range, 100.0*nRed/r.delta.size(), sum/r.delta.size(),
+             *std::max_element(r.gr.begin(), r.gr.end()), 100.0*atop/r.delta.size());
+    }
   };
   report(A);
 
@@ -296,10 +312,10 @@ int main(int argc, char **argv) {
         size_t actA = 0, actB = 0;
         for (size_t i : idx) {
           dA += A2.delta[i]; dB += B2.delta[i]; mov += dif[i];
-          if (A2.delta[i] > DeEsserDSP::THR_DB) ++actA;
-          if (B2.delta[i] > DeEsserDSP::THR_DB) ++actB;
+          if (A2.delta[i] > A2.thr) ++actA;
+          if (B2.delta[i] > A2.thr) ++actB;
         }
-        double thr = DeEsserDSP::THR_DB;
+        double thr = A2.thr;
         printf("  con THR=%.1f (estado actual): reducia en A %.0f%% de esos frames, en B %.0f%%\n",
                thr, 100.0*actA/idx.size(), 100.0*actB/idx.size());
         printf("  (media delta en esos frames: A %+.1f, B %+.1f; desfase medio %+.2f dB)\n",
@@ -314,8 +330,8 @@ int main(int argc, char **argv) {
       size_t ra = 0, rb = 0, soloB = 0, soloA = 0; double ga = 0, gb = 0;
       for (size_t i = 0; i < n; ++i) {
         double exa = A2.delta[i] - thr, exb = B2.delta[i] - thr;
-        double gxa = exa <= 0 ? 0.0 : std::min(exa * DeEsserDSP::SLOPE_X, range);
-        double gxb = exb <= 0 ? 0.0 : std::min(exb * DeEsserDSP::SLOPE_X, range);
+        double gxa = exa <= 0 ? 0.0 : std::min(exa * A2.slope, range);
+        double gxb = exb <= 0 ? 0.0 : std::min(exb * B2.slope, range);
         ga += gxa; gb += gxb;
         bool a = gxa > 0.05, b = gxb > 0.05;
         if (a) ++ra; if (b) ++rb; if (b && !a) ++soloB; if (a && !b) ++soloA;

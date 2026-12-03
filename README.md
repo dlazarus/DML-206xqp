@@ -31,6 +31,13 @@ El mini-host (`build/clap_host_test`) ejecuta la batería de checks (params,
 GR, HF ONLY, bypass, estado, render de GUI a PNG) y debe terminar con
 `RESULTADO: TODO OK`.
 
+Para **calibrar la rodilla a oído** sin recompilar existe un hook de
+depuración (nada que ver con el frontal, que no tiene umbral):
+`DML_THR_DB=-2.7 reaper` cambia el umbral de la comparación en esa sesión, y
+`./tools/battery.sh voz.wav [outdir]` genera una batería de archivos ya
+procesados (matriz THR × FREQ × RANGE; con `BLIND=1` salen barajados como
+`bat01…` y la clave queda en `INDEX.txt`). Detalle en `docs/RESEARCH.md`.
+
 `test/probe_wav` analiza una pista real (una voz de verdad) con el detector del
 plugin: `delta` a lo largo de la toma, histograma y barrido de la rodilla; es la
 herramienta de la fase de calibración.

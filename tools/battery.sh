@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# tools/battery.sh — baterias de archivos PROCESADOS para elegir a oido.
+#
+#   ./tools/battery.sh pista.wav [outdir]
+#
+# Genera la matriz THR x FREQ x RANGE usando el hook de calibracion por entorno
+# (DML_THR_DB) sobre el propio DSP del plugin, escribe cada variante como WAV
+# float32 y un INDEX.txt con lo que es cada archivo y lo que midio el sondeo
+# (GR medio, GR maximo, % del tiempo reduciendo y % al tope).
+#
+# Listas configurables por variable de entorno:
+#   THRS="-4.0 -2.7 -2.0"  FREQS="2500 5000"  RANGES="5 12"
+#   SLOPES="8"             (DML_SLOPE_X; por defecto la del codigo)
+#
+# Los WAV de salida NO van al git: por defecto van a /tmp/dml-bateria.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+IN="${1:-}"
+OUT="${2:-/tmp/dml-bateria}"
+if [ -z "$IN" ]; then echo "uso: ./tools/battery.sh pista.wav [outdir]"; exit 2; fi
+if [ ! -x build/probe_wav ]; then echo "compila antes: ./build.sh"; exit 2; fi
+
+THRS="${THRS:--4.0 -2.7 -2.0}"
+FREQS="${FREQS:-2500 5000}"
+RANGES="${RANGES:-5 12}"
+SLOPES="${SLOPES:-8}"
+
+mkdir -p "$OUT"
+rm -f "$OUT"/*.wav "$OUT/INDEX.txt"
+
+printf "%-30s %6s %6s %6s %9s %8s %9s %8s\n" \
+       archivo THR FREQ RANGE "GR medio" "GR max" "%reduc" "%tope" | tee "$OUT/INDEX.txt"
+echo "-------------------------------------------------------------------------" \
+     | tee -a "$OUT/INDEX.txt"
+
+# Lista de combinaciones (una por linea). Con BLIND=1 se barajan y los archivos
+# se llaman bat01..batNN: asi se puntua sin saber que es cada uno (la clave
+# queda en INDEX.txt; no abrirlo hasta terminar la escucha).
+COMBOS=""
+for sl in $SLOPES; do for thr in $THRS; do for fq in $FREQS; do for rng in $RANGES; do
+  COMBOS+="$thr $fq $rng $sl"$'\n'
+done; done; done; done
+BLIND="${BLIND:-0}"
+if [ "$BLIND" = "1" ]; then COMBOS=$(printf '%s' "$COMBOS" | shuf); fi
+
+n=0
+while read -r thr fq rng sl; do
+ [ -n "${thr:-}" ] || continue
+ n=$((n+1))
+ # etiqueta sin printf (el locale con coma lo estropea) ni espacios
+ tag="thr${thr}"; tag="${tag//+/p}"; tag="${tag//-/m}"; tag="${tag//./_}"
+ tag="${tag}_f${fq}_r${rng}_sl${sl}"
+ if [ "$BLIND" = "1" ]; then tag=$(printf "bat%02d" $n); fi
+ f="$OUT/$tag.wav"
+    txt=$(DML_THR_DB="$thr" DML_SLOPE_X="$sl" ./build/probe_wav "$IN" "$fq" "$rng" 0 -o "$f" 2>/dev/null || true)
+    res=$(sed -n 's/^RESUMEN //p' <<<"$txt" || true)
+    gr=$(sed -n 's/.*grmed=\([0-9.]*\).*/\1/p' <<<"$res" || true)
+    mx=$(sed -n 's/.*grmax=\([0-9.]*\).*/\1/p' <<<"$res" || true)
+    rd=$(sed -n 's/.*reduc=\([0-9.]*\)%.*/\1/p' <<<"$res" || true)
+    tp=$(sed -n 's/.*tope=\([0-9.]*\)%.*/\1/p' <<<"$res" || true)
+ printf "%-30s %6s %6s %6s %9s %8s %9s %8s\n" "$tag" "$thr" "$fq" "$rng" \
+        "${gr:-n/d}" "${mx:-n/d}" "${rd:-n/d}" "${tp:-n/d}" | tee -a "$OUT/INDEX.txt"
+done <<< "$COMBOS"
+
+echo
+echo "$n variantes en $OUT ; index/clave en $OUT/INDEX.txt"
+if [ "$BLIND" = "1" ]; then echo "PRUEBA A CIEGAS: no abras INDEX.txt hasta acabar de escuchar"; fi
+echo "para oir en REAPER: arrastra los WAV a pistas consecutivas (misma posicion)"
+echo "y mutea/solo por turnos; el original queda como referencia."

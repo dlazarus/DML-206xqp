@@ -1,7 +1,11 @@
 #pragma once
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <algorithm>
+#include <cstdio>
+#include <charconv>
+#include <string>
 #include "params.h"
 
 // ---------------------------------------------------------------------------
@@ -88,6 +92,16 @@ public:
   static constexpr double THR_DB = -4.0;  // delta dB donde empieza la reduccion
   static constexpr double SLOPE_X = 8.0;  // dB de GR por dB de exceso
 
+  // Hook de calibracion (SOLO depuración): las variables de entorno DML_THR_DB
+  // y DML_SLOPE_X dejan barrer la rodilla sin recompilar ni reinstalar, para
+  // calibrar a oido en la DAW o en los sondeos (probe_wav, tools/battery.sh).
+  // NO es un control del frontal: el aparato no tiene umbral que ajustar (el
+  // manual: "the 902 does not even have a threshold control to require
+  // adjustment"), y aqui tampoco aparece como param CLAP. Sin la variable, o
+  // con valor fuera de rango sensato, se usan las constantes de arriba.
+  double thrDb() const { return thrDb_; }
+  double slopeX() const { return slopeX_; }
+
   void processBlock(float *const *in, float *const *out, uint32_t n, int nch,
                     double freqHz, double rangeDb, bool hfOnly, bool bypass) {
     // --- coeficientes objetivo + interpolacion por muestra (sin clics al
@@ -129,14 +143,14 @@ public:
       double hfDb   = 10.0 * std::log10(envHf_ + 1e-12);
       inDb_ = fullDb;
 
-      double excess = (hfDb - fullDb) - THR_DB;        // >0 = agudo excesivo
+      double excess = (hfDb - fullDb) - thrDb_;        // >0 = agudo excesivo
       lastFullDb_ = fullDb; lastHfDb_ = hfDb;
 
       // Puerta de nivel: sin señal util en la banda completa no hay reduccion
       // (ver GATE_DB abajo). Sin ella, en silencio las dos bandas leen el suelo
       // logaritmico, delta -> 0 y la curva pide el tope de GR.
       double gate = std::min(std::max((fullDb - GATE_DB) / GATE_SOFT, 0.0), 1.0);
-      double demand = excess * SLOPE_X * gate;  // GR pedida, antes del tope de RANGE
+      double demand = excess * slopeX_ * gate;  // GR pedida, antes del tope de RANGE
       double target = demand <= 0.0 ? 0.0 : std::min(demand, rangeDb);
 
       // Ataque program-dependent (manual): 2 ms con reduccion ligera, 600 us
@@ -189,6 +203,31 @@ private:
   // salia ~20 dB abajo durante ~22 ms.
   static constexpr double GATE_DB = -64.0;
   static constexpr double GATE_SOFT = 6.0;   // rampa de la puerta (dB), sin clics
+
+  // Lee el hook de calibracion del entorno (ver thrDb() arriba).
+  static double calFromEnv(const char *name, double def, double lo, double hi) {
+    const char *v = std::getenv(name);
+    if (!v || !*v) return def;
+    // Parsing INDEPENDIENTE del locale: strtod depende de LC_NUMERIC y en un
+    // locale con coma (es_ES) leeria "-2.7" como -2 a secas. from_chars siempre
+    // usa punto; se acepta tambien la coma, y un '+' inicial.
+    std::string s(v);
+    for (char &c : s) if (c == ',') c = '.';
+    while (!s.empty() && s[0] == ' ') s.erase(0, 1);
+    if (!s.empty() && s[0] == '+') s.erase(0, 1);
+    double x = 0.0;
+    auto rc = std::from_chars(s.data(), s.data() + s.size(), x);
+    if (rc.ec != std::errc() || rc.ptr != s.data() + s.size() ||
+        !std::isfinite(x) || x < lo || x > hi) {
+      fprintf(stderr, "DML-206xqp: %s='%s' ignorada (valido %g..%g)\n", name, v, lo, hi);
+      return def;
+    }
+    static bool warned = false;
+    if (!warned) { fprintf(stderr, "DML-206xqp: CALIBRACION por entorno %s=%g\n", name, x); warned = true; }
+    return std::min(std::max(x, lo), hi);
+  }
+  double thrDb_   = calFromEnv("DML_THR_DB",   THR_DB,  -20.0, 6.0);
+  double slopeX_  = calFromEnv("DML_SLOPE_X",  SLOPE_X,   0.25, 60.0);
 
   static constexpr double ENV_TC = 0.010;  // constante del detector tipo RMS (CALIBRABLE)
   static constexpr double RELEASE_DBPS = 925.0; // del manual original

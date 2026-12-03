@@ -107,6 +107,29 @@ textuales del manual y su interpretación para el port:
 5. **Aplicación**: NORMAL → ganancia (lineal en dB) sobre toda la señal;
    HF ONLY → ganancia solo sobre la rama HP y suma con la LP intacta.
 
+## Hook de calibración (solo depuración, no es control)
+
+`DML_THR_DB` y `DML_SLOPE_X` (variables de entorno, leídas al crearse el DSP)
+dejan **barrer la rodilla de la comparación sin recompilar**, para calibrar a
+oído en la DAW o en los sondeos:
+
+```bash
+DML_THR_DB=-2.7 reaper        # REAPER con la rodilla en -2.7 dB
+DML_THR_DB=-2.7 ./build/probe_wav voz.wav 2500 5   # y la misma medida offline
+```
+
+Reglas del hook (para que no se convierta en un "extra" del port):
+- **No** es parámetro CLAP ni aparece en la GUI: el aparato no tiene umbral
+  ajustable ("the 902 does not even have a threshold control").
+- Locale-independiente (`from_chars`; acepta punto o coma). Valor inválido o
+  fuera de rango (THR −20…+6, SLOPE 0.25…60) → se ignora y avisa por stderr.
+- Avisa por stderr una sola vez (`CALIBRACION por entorno …`) para que se vea
+  en la consola de la DAW y no haya dudas de con qué se está sonando.
+
+`tools/battery.sh` genera con él una **batería de archivos procesados** para
+elegir a oído (matriz `THRS` × `FREQS` × `RANGES`, con `BLIND=1` los baraja y
+los llama `bat01…`, dejando la clave en `INDEX.txt`). Salida fuera del git.
+
 ## Extras del aparato NO portados (decisión: sin extras)
 
 - CV in/out (50 mV/dB), bypass trasero con re-cableo balanceado, entradas de
