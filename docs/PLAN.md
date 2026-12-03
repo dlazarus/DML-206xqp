@@ -65,7 +65,51 @@
   sensible** (una senoidal pura en la zona de la joroba, ~2×FC, pide tope de
   GR). El 1 kHz con FREQ 2.5k cae justo en la rodilla (delta ≈ −4.2 dB).
 
-### Calibración de THR: **en curso — pendiente el voto a oído**
+### Voto a oído de la batería a ciegas (3-dic) → **THR_DB = −2.0**
+
+16 variantes, toma natural, escucha atenta del usuario (categorías: "S
+tragadas" = eses flojas/artificiales; "voz raspada" = vaivén del cuerpo).
+Clave revelada después de puntuar:
+
+| bat | THR | FREQ | RANGE | %reduc | GR medio | eses | voz |
+|---|---|---|---|---|---|---|---|
+| 02 | −1.0 | 5k | 5 | 12.8 % | 0.62 | **bien** | bien |
+| 09 | −2.0 | 2.5k | 5 | 19.9 % | 0.92 | **casi bien** | bien |
+| 16 | −4.0 | 5k | 5 | 19.6 % | 0.95 | **práct. bien** | bien |
+| 07 | −2.0 | 5k | 5 | 14.7 % | 0.69 | ligerísimamente | bien |
+| 08 | −2.7 | 2.5k | 5 | 24.9 % | 1.14 | parecen bien | muy leve raspada |
+| 05 | −2.7 | 5k | 5 | 16.6 % | 0.79 | ligeramente | bien |
+| 04 | −1.0 | 2.5k | 5 | 15.1 % | 0.70 | algo | bien |
+| 01 | −4.0 | 2.5k | 5 | 35.7 % | 1.62 | tragadas | **cuerpo raspado** |
+| 15 | −1.0 | 2.5k | 12 | 15.1 % | 1.41 | algo | algo raspada |
+| 03 | −1.0 | 5k | 12 | 12.8 % | 1.39 | demasiado | bien |
+| 11 | −2.0 | 5k | 12 | 14.7 % | 1.58 | muy tragadas | muy raspada |
+| 13 | −2.7 | 5k | 12 | 16.6 % | 1.76 | tragadas | algo raspada |
+| 14 | −2.0 | 2.5k | 12 | 19.9 % | 1.96 | muy tragadas | lige. raspada |
+| 06 | −4.0 | 5k | 12 | 19.6 % | 2.15 | tragadas | bien, peor que 3/4/5 |
+| 12 | −2.7 | 2.5k | 12 | 24.9 % | 2.41 | muy tragadas | muy raspada |
+| 10 | −4.0 | 2.5k | 12 | 35.7 % | 3.48 | **muy tragada** | **muy raspada** |
+
+Lo que deja claro (con las cautelas de n=1 oyente y 1 toma):
+
+1. **RANGE 5 ≫ RANGE 12 en las 8 parejas** con mismo THR×FREQ, y 7 de las 8
+   variantes con RANGE 12 trajeron "voz raspada" (vaivén del cuerpo por la GR
+   de banda ancha). Es exactamente el aviso del manual: pasado la región
+   NORMAL las eses se "trag" y se nota. **El RANGE de fábrica (5 dB, centro
+   del NORM) queda validado a oído** — no se toca.
+2. **Decision: `THR_DB = -2.0`** (antes −4.0). Es la mejor con FREQ de fábrica
+   (2.5k) y 2a del total, y el mejor compromiso entre 2.5k y 5k. Con THR −4 a
+   2.5k: 35.7 % del tiempo reduciendo y "cuerpo raspado" (peor de RANGE 5).
+3. **Hipótesis nueva**: con rodilla dura, un THR *dentro* del cumulo de eses da
+   acción a medias (unas eses sí, vecinas no) y suena inconsistente; con THR en
+   el borde del cumulo (-2) la acción es coherente. Por eso -1 a 2.5k (más
+   perezoso) no ganó pese a reducir menos.
+4. **Confusión que queda**: las variantes que reducen más suenan más bajas (GR
+   medio hasta 3.48 dB). El voto castiga el "tragado", que es justo lo que hace
+   bajar el nivel, así que parte del resultado puede ser sonoridad. Falta
+   ronda con **nivel compensado** y con **otra voz** para confirmar.
+
+### Calibración de THR: batería generada y votada (ver arriba)
 - Batería a ciegas generada (3-dic): 16 variantes (THR −4.0/−2.7/−2.0/−1.0 ×
   FREQ 2.5k/5k × RANGE 5/12) sobre la toma **natural** alineada, en
   `~/Documents/REAPER Media/dml-bateria/` (fuera del git), barajadas como

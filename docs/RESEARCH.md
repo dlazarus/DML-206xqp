@@ -87,7 +87,14 @@ textuales del manual y su interpretación para el port:
    detector).
 3. **Relación** Δ = (HF_dB − Full_dB). Con voz normal Δ ≈ −15 dB; con
    sibilancia Δ ≈ 0. Reducción objetivo: `GR = clamp((Δ − THR)·SLOPE, 0, RANGE)`
-   con THR/SLOPE calibrables (estado actual: **THR=−4 dB, SLOPE=8**).
+   con THR/SLOPE calibrables (estado actual: **THR=−2.0 dB, SLOPE=8**).
+   THR pasó de −4 a **−2.0** por el primer voto a oído (batería a ciegas de 16
+   variantes sobre una voz natural con RANGE en el NORM; ver `docs/PLAN.md`):
+   con −4 a FREQ 2.5 kHz el aparato reducía el 35.7 % del tiempo y el oyente
+   oyó "cuerpo de la voz raspado"; con −2.0 (19.9 % del tiempo, GR medio
+   0.92 dB) fue la mejor valorada en la frecuencia de fábrica. El voto también
+   confirmó el manual: con RANGE 12 (fuera del NORM) las eses se «tragan» y el
+   cuerpo va a vaivenes; el RANGE de fábrica (5 dB) se queda.
    **Δ está acotado**: la banda HF es subconjunto de la banda completa, así que
    Δ no sube de ~0 dB (medido: **+1.9 dB** de techo, la joroba del split
    complementario hacia 2×FC). Por eso la **pendiente tiene que ser dura**: con

@@ -89,7 +89,17 @@ public:
   // mucho RANGE que se subiera. Con SLOPE=8 la GR barre los 0..20 dB dentro de
   // la ventana real de delta y RANGE vuelve a mandar en toda la escala.
   // Publicas: los sondeos (probe_wav) las usan para el barrido de la rodilla.
-  static constexpr double THR_DB = -4.0;  // delta dB donde empieza la reduccion
+  // THR_DB = -2.0 viene del primer voto a oido (3-dic, bateria a ciegas de 16
+  // variantes sobre una toma natural, RANGE 5 = centro del NORM): con FREQ de
+  // fabrica (2.5k, las 12 en punto) THR -2 fue la mejor valorada (2a en total, a
+  // muy poca distancia de la 1a, que era THR -1 con FREQ 5k) y ademas es el mejor
+  // termino medio en las dos frecuencias (-2 a 5k tambien sali6 bien). Con THR -4
+  // a 2.5k reducia el 35.7% del tiempo y aparecio "cuerpo de la voz raspado";
+  // con THR -1 a 2.5k (15.1%) sonaba "algo tragado": dentro del cumulo de eses la
+  // rodilla dura actua a medias y da resultado inconsistente. Medido con THR -2 a
+  // 2.5k/RANGE 5: 19.9% del tiempo reduciendo, GR medio 0.92 dB. Pendiente de
+  // confirmar con otra voz y con bateria compensada en nivel.
+  static constexpr double THR_DB = -2.0;  // delta dB donde empieza la reduccion
   static constexpr double SLOPE_X = 8.0;  // dB de GR por dB de exceso
 
   // Hook de calibracion (SOLO depuración): las variables de entorno DML_THR_DB
