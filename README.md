@@ -12,7 +12,10 @@
 - **FREQUENCY** — 800 Hz…8 kHz: punto de división entre la parte "aguda" y el
   resto, para la comparación del detector. 2 polos, 12 dB/oct, coherente en fase.
 - **RANGE** — 0…20 dB de atenuación máxima; la zona NORM (arco blanco) es la
-  región de uso normal con voz.
+  región de uso normal con voz: **3…5 dB**, con el centro (3ª marca) en **4 dB**,
+  que es donde arranca el mando de fábrica. El mando no es lineal (marcas
+  0 / 2 / 4 / 6 / 10 / 15 / 20 dB); solo la 1ª, la 5ª y la 7ª llevan cifra
+  impresa en el frontal.
 - **MODE** — NORMAL (reducción de banda ancha) / HF ONLY (solo la banda aguda;
   los graves no se oscurecen).
 - Columna de LEDs **GAIN REDUCTION** (1…20 dB), luz **IN**, luz **HF ONLY**.

@@ -204,6 +204,34 @@ int main(int argc, char **argv) {
 
   CHECK(prm->count(p) == 4, "4 parametros (freq, range, mode, bypass)");
 
+  // ---- escala del mando RANGE y posicion de fabrica -----------------------
+  // La placa (congelada) lleva cifras solo en la 1a/5a/7a marca y el arco NORM
+  // grabado de -75 a -25 deg, centrado en la 3a marca (-50 deg). El mando ha de
+  // arrancar EN el centro de ese arco.
+  {
+    CHECK(fabs(RANGE_MARK_DB[0] - 0.0) < 1e-12 &&
+          fabs(RANGE_MARK_DB[4] - 10.0) < 1e-12 &&
+          fabs(RANGE_MARK_DB[6] - 20.0) < 1e-12,
+          "marcas impresas en la placa intactas (0 dB, 10, 20 dB)");
+    double nDef = rangeDbToNorm(PARAM_DEFS[P_RANGE].def);
+    CHECK(fabs(nDef - 2.0 / 6.0) < 1e-12, "RANGE de fabrica apunta a la 3a marca");
+    CHECK(fabs(rangeNormToDb(nDef) - PARAM_DEFS[P_RANGE].def) < 1e-12,
+          "curva angulo<->dB ida y vuelta en el valor de fabrica");
+    CHECK(PARAM_DEFS[P_RANGE].def > RANGE_NORM_MIN &&
+          PARAM_DEFS[P_RANGE].def < RANGE_NORM_MAX,
+          "el valor de fabrica cae DENTRO de la cuena NORM");
+    // El centro del arco NORM (media marca a cada lado de la 3a) ha de ser el
+    // valor de fabrica, no otro.
+    double mid = rangeNormToDb((rangeDbToNorm(RANGE_NORM_MIN) +
+                               rangeDbToNorm(RANGE_NORM_MAX)) * 0.5);
+    printf("       RANGE fabrica %.2f dB  NORM %.2f..%.2f  angulo %.1f deg"
+           "  centro del arco NORM = %.2f dB\n",
+           PARAM_DEFS[P_RANGE].def, RANGE_NORM_MIN, RANGE_NORM_MAX,
+           -150.0 + 300.0 * nDef, mid);
+    CHECK(fabs(mid - PARAM_DEFS[P_RANGE].def) < 0.01,
+          "el centro del arco NORM coincide con el valor de fabrica");
+  }
+
   // ---- defaults: tono LF puro transparente
   {
     mkTone(220, 0.5, 0, 0);

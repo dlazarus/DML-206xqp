@@ -110,7 +110,7 @@ herramienta = natural + highshelf **+3.0 dB @ 6 kHz** → exceso medido
 | 6.5 | −0.13 | −0.43 | de-ess de más |
 | 8 | −0.28 | −0.73 | de-ess de más |
 
-**RANGE 5 — el centro del NORM — cae clavado en el equilibrio natural.** Si al
+**RANGE 5 — el centro del NORM *con la escala de entonces* — cae clavado en el equilibrio natural.** Si al
 oir la tanda sale que el ítem «más natural» es ese, queda confirmado a la vez el
 THR −2.0 y el centro del NORM. Escalón ~0.4 dB por paso: es una prueba fina.
 
@@ -134,12 +134,20 @@ en todos los ajustes), o sea RANGE no modula cuánto se cierra sobre cada ese:
 fija cuánto se **aplasta la peor**. De ~5 dB hacia arriba la peor ese pierde su
 carácter y suena «apagada».
 
-**Decisión: RANGE de fábrica 5.0 → 4.0 dB** (`src/params.h`), dentro de la
-región NORM pero en su borde bajo. Lo respaldan los dos votos (en la tanda 1,
-sobre material natural, también gustaron más los que menos reducían). El frontal
-no se toca: el mando arranca un pelín a la izquierda de la 3ª marca, sigue
-dentro del arco NORM. Para un caso serio el operador sube RANGE — para eso está
-el mando.
+**Decisión: RANGE de fábrica 5.0 → 4.0 dB, y el centro del NORM pasa a ser
+4.0 dB.** El usuario quiso que el mando **arranque en el centro del arco NORM**
+(la posición que el manual recomienda), así que no se movió el valor al borde de
+la zona: se **reescaló la curva mando→dB** para que ese centro valga 4 dB. Las
+marcas 2ª–4ª no llevan cifra impresa en la placa (solo están impresos 0 dB, 10
+y 20 dB), luego la placa congelada **no se toca**: `RANGE_MARK_DB` pasa de
+0/2.5/5/7.5/10/15/20 a **0/2/4/6/10/15/20**, el arco NORM (−75°…−25°, media
+marca a cada lado de la 3ª) queda en **3.0–5.0 dB centrado en 4.0**, y el
+mandito arranca apuntando a la 3ª marca, en medio del NORM. Check nuevo en
+`host.cpp`: «el centro del arco NORM coincide con el valor de fábrica».
+
+Que el NORM sea ahora 3–5 dB encaja con lo oído: los «ok» fueron 2 y 3.5, el 5
+ya sonaba «un pelín apagado», y 6.5/8 (fuera del NORM) «demasiado apagados».
+Para un caso serio el operador sube RANGE — para eso está el mando.
 
 Herramientas nuevas: `tools/natural.sh` (la tabla de desíos anterior, para
 cualquier par objetivo/problema) y `CONTROL=<fichero>` en `tools/battery.sh`
@@ -176,8 +184,9 @@ Lo que deja claro (con las cautelas de n=1 oyente y 1 toma):
 1. **RANGE 5 ≫ RANGE 12 en las 8 parejas** con mismo THR×FREQ, y 7 de las 8
    variantes con RANGE 12 trajeron "voz raspada" (vaivén del cuerpo por la GR
    de banda ancha). Es exactamente el aviso del manual: pasado la región
-   NORMAL las eses se "trag" y se nota. **El RANGE de fábrica (5 dB, centro
-   del NORM) queda validado a oído** — no se toca.
+   NORMAL las eses se "trag" y se nota. **Queda validado a oído estar en el NORM
+   y no fuera** (el valor entonces era 5 dB; hoy el centro del NORM es 4 dB, ver
+   la tanda 3 abajo).
 2. **Decision: `THR_DB = -2.0`** (antes −4.0). Es la mejor con FREQ de fábrica
    (2.5k) y 2a del total, y el mejor compromiso entre 2.5k y 5k. Con THR −4 a
    2.5k: 35.7 % del tiempo reduciendo y "cuerpo raspado" (peor de RANGE 5).

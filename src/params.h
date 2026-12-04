@@ -17,20 +17,23 @@ struct ParamDef {
 };
 
 static const ParamDef PARAM_DEFS[P_COUNT] = {
-  // Frontal (congelado): 7 marcas equiangulas; el mando NO es lineal (igual
-  // que el aparato, ver la etiqueta "10" en la 5a marca): marcas 1..5 cubren
-  // 0..10 dB (2.5 dB/tramo) y marcas 5..7 cubren 10..20 dB (5 dB/tramo).
-  // De fabrica RANGE = 4.0 dB: DENTRO de la cuena NORM (3.75..6.25) pero en su
-  // borde bajo, no en el centro (5 dB = 3a marca). Motivo: dos votos a ciegas
-  // piden MENOS autoridad de la que sugiere la medida de equilibrio (detalle y
-  // tablas en docs/PLAN.md). En la toma con +3 dB de brillo, RANGE 2 y 3.5
-  // pasaron por "ok", el 5 por "eses un pelin apagadas" y 6.5/8 por "demasiado
-  // apagadas" -- mientras la relacion eses/cuerpo media daba el blanco justo en
-  // RANGE 5 (+0.09/-0.03 dB vs la toma natural). El oido mira otra cosa: RANGE
-  // no modula cuanto se cierra sobre cada ese, fija cuanto se APLASTA la peor
-  // (con THR -2, cuando actua se va al techo en todos los ajustes: 17-21% de las
-  // frames al tope). De ~5 dB para arriba la peor ese pierde su caracter y suena
-  // apagada; la medida contaba el brillo propio de la ese como "exceso".
+  // Frontal (CONGELADO): 7 marcas equiangulas (50 deg) con recorrido -150..150
+  // deg. En la placa solo llevan numero IMPRESO la 1a (0dB), la 5a (10) y la 7a
+  // (20dB); las intermedias son rayas sin cifra, asi que se pueden reescalar SIN
+  // tocar la placa (ver RANGE_MARK_DB). El arco blanco NORM va de -75 a -25 deg,
+  // o sea media marca a cada lado de la 3a marca (que esta a -50 deg).
+  // De fabrica RANGE = 4.0 dB, que con la escala actual ES la 3a marca: el mando
+  // arranca apuntando al CENTRO del arco NORM, la region que el manual manda
+  // dejar ("deje RANGE en la region NORMAL").
+  // Por que 4 y no 5 dB: dos votos a ciegas (tablas completas en docs/PLAN.md).
+  // En la toma con +3 dB de brillo, RANGE 2 y 3.5 pasaron por "ok", el 5 por
+  // "eses un pelin apagadas" y 6.5/8 por "demasiado apagadas", mientras la
+  // relacion eses/cuerpo media daba el blanco en 5. El oido mira otra cosa: con
+  // THR -2, cuando el aparato actua se clava en el techo (17-21% de las frames al
+  // tope con cualquier RANGE), asi que RANGE no modula cuanto se cierra sobre
+  // cada ese: fija cuanto se APLASTA la peor, y de ~5 dB para arriba la peor ese
+  // pierde su caracter. Lo que se ajusto fue LA ESCALA del mando para que el
+  // punto bueno caiga en el centro del NORM; el frontal no se toca.
   // Para un caso grave el operador sube el mando -- para eso esta.
   {"Frequency",  800.0, 8000.0, 2500.0, false},
   {"Range",      0.0,   20.0,   4.0,    false},
@@ -38,21 +41,28 @@ static const ParamDef PARAM_DEFS[P_COUNT] = {
   {"Bypass",     0.0,   1.0,    0.0,    true},
 };
 
-// Zona NORM del mando (dB): cuena centrada en la 3a marca, de -75 a -25 deg.
-// Con la escala por tramos eso es 3.75..6.25 dB, centrada en 5 dB. Marca
-// visual; el DSP solo usa el valor 0..20.
-static const double RANGE_NORM_MIN = 3.75;
-static const double RANGE_NORM_MAX = 6.25;
+// Zona NORM del mando (dB): el arco blanco grabado en la placa va de -75 a
+// -25 deg, o sea media marca a cada lado de la 3a marca. Con la escala por
+// tramos sus bordes son las medias (mark2+mark3)/2 y (mark3+mark4)/2 =
+// 3.0 y 5.0 dB, CENTRADOS en 4.0 dB = 3a marca = valor de fabrica. Marca
+// visual (y criterio para leer la posicion); el DSP solo usa el valor 0..20.
+static const double RANGE_NORM_MIN = 3.0;
+static const double RANGE_NORM_MAX = 5.0;
 
 // ---------------------------------------------------------------------------
 // Escala del mando RANGE (no lineal, fiel al frontal):
 //   n = fraccion de recorrido del angulo (0 = 7h, 1 = 5h)
 //   valor real en dB en las 7 marcas:
-//     0, 2.5, 5, 7.5, 10, 15, 20   (tramos de 2.5 dB y luego de 5 dB)
+//     0, 2, 4, 6, 10, 15, 20   (tramos de 2 dB y luego 4/4/5/5)
+// Unicas marcas con cifra impresa en la placa: 1a (0dB), 5a (10) y 7a (20dB) --
+// siguen intactas. La zona intermedia se reescalo (antes era
+// 0/2.5/5/7.5/10) para que el CENTRO del arco NORM sea 4.0 dB, que es donde el
+// oido pidio el optimum (ver PARAM_DEFS arriba y docs/PLAN.md). Con la escala
+// vieja el centro del NORM caia en 5 dB, ya apagado a oido.
 // El PARAMETRO CLAP sigue siendo 0..20 dB (lineal); la curva solo afecta a
 // la conversion angulo<->valor del mando (GUI).
 // ---------------------------------------------------------------------------
-static const double RANGE_MARK_DB[7] = {0.0, 2.5, 5.0, 7.5, 10.0, 15.0, 20.0};
+static const double RANGE_MARK_DB[7] = {0.0, 2.0, 4.0, 6.0, 10.0, 15.0, 20.0};
 
 static inline double rangeNormToDb(double n) {   // angulo -> dB
   if (n <= 0) return 0.0;

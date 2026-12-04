@@ -96,7 +96,15 @@ textuales del manual y su interpretación para el port:
    confirmó el manual: con RANGE 12 (fuera del NORM) las eses se «tragan» y el
    cuerpo va a vaivenes.
 
-   **RANGE de fábrica: 5.0 → 4.0 dB** (borde bajo del NORM, que es 3.75–6.25).
+   **RANGE de fábrica: 5.0 → 4.0 dB, y el centro del arco NORM pasa a ser
+   4 dB.** Como el frontal está congelado pero las marcas 2ª–4ª **no llevan
+   cifra impresa** (en la placa solo están impresos 0 dB, 10 y 20 dB), lo que se
+   reescalar fue **la curva mando→dB**, no la placa: las 7 marcas pasan de
+   0/2.5/5/7.5/10/15/20 a **0/2/4/6/10/15/20**. El arco NORM (grabado de −75° a
+   −25°, media marca a cada lado de la 3ª marca) queda así en **3.0–5.0 dB,
+   centrado en 4.0 dB**, y el valor de fábrica coincide con la 3ª marca: el mando
+   arranca en el centro del NORM, como manda el manual. Check en `host.cpp`
+   («el centro del arco NORM coincide con el valor de fábrica»).
    Segunda tanda ciega: sobre una toma con +3 dB de brillo (exceso medido
    +1.44/+2.16 dB), RANGE 2 y 3.5 pasaron por «ok», RANGE 5 por «eses un pelín
    apagadas» y 6.5/8 por «demasiado apagadas», **aunque la relación
