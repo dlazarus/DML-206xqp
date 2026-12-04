@@ -268,3 +268,54 @@ comprobación de orden de magnitud, no una medida**.
   evidencia»: es que el número no está en el papel y hay que sacarlo de medida.
 - Lo que **sí** quedaría fiel al esquema es la *dependencia* del cero con el RANGE
   (hook `DML_RANGE_OFF=1`), no su valor absoluto.
+
+## 8. Autoridad de cada mando, medida con el lazo nuevo (4-dic)
+
+Batería ciega de THR (0 / −1 / −2 / −3 / −4, FREQ 2.5k, RANGE 4) sobre `test-s.wav`
+(exceso de eses **+3.46 dB** respecto a la toma natural). Equilibrio **eses−cuerpo**
+medido con `ffmpeg` (bandas 150–3k y 5–10k), desvío respecto a la natural (0 = natural):
+
+| variante | desvío eses−cuerpo |
+|---|---|
+| entrada (sin procesar) | **+3.46** |
+| THR 0 | +2.32 |
+| THR −1 | +2.03 |
+| THR −2 | +1.88 |
+| THR −3 | +1.84 |
+| THR −4 | +1.87 |
+| toma natural (control) | **0.00** |
+| RANGE 4 / 8 / 12 / 16 / 20 (THR −2) | +1.88 / +0.74 / −0.22 / −0.94 / −1.36 |
+
+**Lectura (reportado por el oyente y confirmado por la medida):** con el lazo fiel al
+esquema el **THR casi no oye** — toda la barrida 0…−4 mueve **0.48 dB** y se satura
+(−3 y −4 idénticos). La razón es estructural: con **rodilla dura (SLOPE 8)** y Δ
+saturando, el lazo es **binario**; el THR solo cambia *cuántas frames* se enganchan
+(9.3 % → 26.7 %) porque la *profundidad* de cada una la fija el techo (RANGE): en
+todas las variantes casi el 100 % de las frames enganchadas están **al tope**
+(`%tope ≈ %reduc` en el INDEX). El mando con autoridad de verdad es **RANGE**
+(**3.2 dB** de recorrido audible, 4 → 20).
+
+Despiece de por qué el lazo nuevo es **más suave** que el viejo en esta toma
+(`% tiempo reduciendo / GR media`, THR −2, RANGE 4, misma pista):
+
+| configuración | % reduciendo | GR media | desvío eses−cuerpo |
+|---|---|---|---|
+| viejo simétrico 10 ms / 10 ms | 20.9 % | 0.77 | +1.20 |
+| nuevo 25 µs / 47 ms | 17.4 % | 0.65 | +1.88 |
+| **solo cambiar FBW a 10 ms** (HF sigue rápida) | **21.5 %** | **0.81** | — |
+| solo cambiar HIF a 10 ms (FBW sigue 47 ms) | 13.2 % | 0.49 | — |
+| promedio de ciclo 0.1 / 0.03 ms (más cuasi-picosa) | 17.4 % | 0.65 | — (sin cambio) |
+
+O sea: **la autoridad perdida la pone la referencia de banda completa lenta (47 ms)**
+— durante voz sostenida la referencia "recuerda" las partes fuertes ~50 ms y no cierra
+sobre las eses flojas que vienen después. Es el comportamiento del esquema, pero hay
+que tratar **`C23 = 4.7 µF` con la cautela de §5** (puede ser acoplo y no averaging):
+si la lectura está mal, el aparato real cerraría más. El promedio de ciclo del
+rectificador, en cambio, **no** mueve nada aquí (0.4 / 0.1 / 0.03 ms dan lo mismo),
+así que no es un candidato de ajuste.
+
+**Consecuencia para las pruebas a ciegas:** no tiene sentido votar THR con el mando
+en NORM. Se vota **RANGE** (que es el que mueve 3 dB), y el THR se vota **después**,
+con el RANGE ya elegido, donde el enganche/desenganche sí se oye. Con esta toma, el
+equilibrio natural cae en **RANGE ≈ 11 dB** (fuera del NORM 3–5): el NORM deja
++1.88 dB de eses de más cuando el retoque es de +3.5 dB.
