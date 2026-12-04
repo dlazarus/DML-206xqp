@@ -53,7 +53,15 @@ class DeEsserDSP {
 public:
   void setSampleRate(double fs) {
     fs_ = fs;
-    envK_ = 1.0 - std::exp(-1.0 / (ENV_TC * fs));       // media tipo RMS (~10 ms)
+    // Dos constantes de tiempo DISTINTAS, las de las dos secciones RMS del
+    // esquema (docs/SCHEMATIC-NOTES.md): la envolvente AGUDA es casi
+    // instantanea (R33 10K x C13 ~2.5 nF) y la de BANDA COMPLETA es lenta
+    // (R73 10K x C23 4.7 uF). El aparato compara un agudo rapido contra una
+    // referencia de programa lenta; antes usabamos una sola (10 ms) para las
+    // dos, y por eso nuestro ataque medido (1.3-3.9 ms) era mas lento que el
+    // del aparato/comercial (0.6-1.3 ms).
+    envKHif_ = 1.0 - std::exp(-1.0 / (envHif_ * fs));
+    envKFbw_ = 1.0 - std::exp(-1.0 / (envFbw_ * fs));
     relStep_ = RELEASE_DBPS / fs;                        // dB por muestra
     meterKUp_ = 1.0 - std::exp(-1.0 / (0.005 * fs));     // subida del medidor
     meterKDn_ = 1.0 - std::exp(-1.0 / (METER_DECAY * fs));
@@ -62,7 +70,8 @@ public:
   void reset() {
     lpL_.reset(); apL_.reset(); lpR_.reset(); apR_.reset();
     freqDirty_ = true;
-    envFull_ = envHf_ = 1e-9;
+    envFull_ = envHf_ = envRectF_ = envRectH_ = 1e-9;
+    if (rectMsEnv_ >= 0.0) rectTau_ = rectMsEnv_ * 1e-3;   // hook de depuracion
     grDb_ = 0; meterDb_ = 0; inDb_ = -120;
     lastFullDb_ = lastHfDb_ = -120.0;
     bypassMix_ = -1.0;  // fuerza rampa desde el estado actual desconocido
@@ -99,8 +108,32 @@ public:
   // rodilla dura actua a medias y da resultado inconsistente. Medido con THR -2 a
   // 2.5k/RANGE 5: 19.9% del tiempo reduciendo, GR medio 0.92 dB. Pendiente de
   // confirmar con otra voz y con bateria compensada en nivel.
-  static constexpr double THR_DB = -2.0;  // delta dB donde empieza la reduccion
-  static constexpr double SLOPE_X = 8.0;  // dB de GR por dB de exceso
+  // THR_DB = -2.0: el cero del lazo. El rectificador de precision (CR9/CR10) lo
+  //pondria en delta = 0, pero entre medias hay una etapa rotulada COMPARATOR
+  // (1/2OA6 con realimentacion positiva R62 787K y particion R63/R61 desde -15V)
+  // y un trim interno "GAIN OFFSET" (R48 10M + R51 50K) que desplazan ese cero
+  // (docs/SCHEMATIC-NOTES.md, apartado 5: del escaneo no sale su ley). Su valor
+  // se fijo a oido: -2.0 dB (bateria a ciegas de 16 variantes, 3-dic; con -4
+  // raspaba el cuerpo de la voz y con -1 sonaba "tragado"). Hook DML_THR_DB.
+  static constexpr double THR_DB = -2.0;   // cero efectivo del lazo (delta dB)
+  static constexpr double SLOPE_X = 8.0;   // dB de GR por dB de exceso (nodo: ver notas)
+  // ---- RANGE: dos lecturas POSSIBLES, y la evidencia no las desempata.
+  // (a) TECHO (por defecto): el manual lo dice con palabras explicitas
+  //     "Atenuacion maxima 0...20 dB" (docs/RESEARCH.md, apartado RANGE), y el
+  //     medidor del aparato marca 0 dB con el mando a 0. En el esquema el techo
+  //     tambien tiene donde ponerse: la red R57 22M + Q3 (JFET) sobre el nodo de
+  //     control es una piqueta de limitacion, y el mando manda a ese nodo.
+  // (b) OFFSET (DML_RANGE_OFF=1): el cursor de R50 vierte en el nodo de sumacion
+  //     ANTES de los diodos, o sea desplaza entera la curva y baja el umbral
+  //     efectivo. Es la lectura mas literal del dibujo, y es lo que hace el
+  //     comercial medido (11 dB de GR con delta -12 dB con el mando al maximo).
+  // Con (b) y THR = 0 la GR se clava en el techo con casi cualquier ese (medido:
+  // 14.8 dB a RANGE 4 en la sibilancia sintetica de probe_response), que es
+  // justo el "tragado" que el manual prohibe en la zona NORM. Por eso el valor
+  // de fabrica es (a) y (b) queda accesible para A/B con el hook.
+  static constexpr double RANGE_OFF_K = 0.0;  // dB de offset por dB de mando
+  // Techo de reduccion: rango del VCA (spec del aparato y del medidor), fijo.
+  static constexpr double GR_MAX_DB = 20.0;
 
   // Hook de calibracion (SOLO depuración): las variables de entorno DML_THR_DB
   // y DML_SLOPE_X dejan barrer la rodilla sin recompilar ni reinstalar, para
@@ -122,6 +155,9 @@ public:
     // cambiar de bloque no produce clics; la convergencia es de pocas decenas de ms
     const double ck = freqDirty_ ? 1.0
                         : (1.0 - std::exp(-(double)n / (0.020 * fs_)));
+    // el rectificador promedia un periodo de FC: su constante sigue a FREQ
+    const double rectTgt = 1.0 / (freqHz > 50.0 ? freqHz : 50.0);
+    rectTau_ = freqDirty_ ? rectTgt : rectTau_ + ck * (rectTgt - rectTau_);
     // los biquads por canal comparten coeficientes (interpolados hacia el
     // objetivo); cada canal conserva su propio estado x1/y1/y2
     lerpCoef(lpL_, lpTgt, ck);
@@ -134,7 +170,8 @@ public:
     double mixTgt = bypass ? 0.0 : 1.0;
     double mixK = 1.0 - std::exp(-1.0 / (0.005 * fs_));
 
-    double relStep = relStep_;   // la curva usa THR_DB / SLOPE_X (constantes de clase)
+    double relStep = relStep_;
+    const double offK = rangeOffK_;
 
     for (uint32_t i = 0; i < n; ++i) {
       double l = in[0][i], r = (nch > 1 ? in[1][i] : l);
@@ -147,8 +184,19 @@ public:
 
       // --- deteccion (mono suma, como un unico VCA en el aparato)
       double xf = 0.5 * (l + r), xh = 0.5 * (hpL + hpR);
-      envFull_ += envK_ * (xf * xf - envFull_);
-      envHf_   += envK_ * (xh * xh - envHf_);
+      // Deteccion en DOS etapas, como en el aparato: (1) el rectificador de
+      // precision promedia sobre el ciclo (un periodo de FC, o sea ~0.4 ms con
+      // FREQ 2.5k) -> eso es la lectura RMS; (2) despues va el FILTRO DEL LAZO
+      // de cada seccion RMS, que es lo que cambia: tau ~25 us en la rama aguda
+      // (R33/C13) y ~47 ms en la de banda completa (R73/C23). Sin la etapa (1),
+      // un tau de 25 us es mas corto que un periodo de la banda y deja un rizado
+      // de ~14 dB a 2xF: falsos disparos con material sin eses. La constante de
+      // la etapa (1) sigue a FREQ con el mismo suavizado de 20 ms que los filtros.
+      double kRect = 1.0 - std::exp(-1.0 / (rectTau_ * fs_));
+      envRectF_ += kRect * (xf * xf - envRectF_);
+      envRectH_ += kRect * (xh * xh - envRectH_);
+      envFull_ += envKFbw_ * (envRectF_ - envFull_);  // RMS banda completa: tau LENTO
+      envHf_   += envKHif_ * (envRectH_ - envHf_);    // RMS aguda:           tau RAPIDO
       double fullDb = 10.0 * std::log10(envFull_ + 1e-12);
       double hfDb   = 10.0 * std::log10(envHf_ + 1e-12);
       inDb_ = fullDb;
@@ -157,11 +205,21 @@ public:
       lastFullDb_ = fullDb; lastHfDb_ = hfDb;
 
       // Puerta de nivel: sin señal util en la banda completa no hay reduccion
-      // (ver GATE_DB abajo). Sin ella, en silencio las dos bandas leen el suelo
-      // logaritmico, delta -> 0 y la curva pide el tope de GR.
+      // (ver GATE_DB abajo). Sin ella, en silencio digital las dos bandas leen
+      // el suelo logaritmico, delta -> 0, y el offset del RANGE se quedaria
+      // pidiendo reduccion de forma perpetua sobre el ruido.
       double gate = std::min(std::max((fullDb - GATE_DB) / GATE_SOFT, 0.0), 1.0);
-      double demand = excess * slopeX_ * gate;  // GR pedida, antes del tope de RANGE
-      double target = demand <= 0.0 ? 0.0 : std::min(demand, rangeDb);
+      // ---- LEY DEL LAZO (docs/SCHEMATIC-NOTES.md, apartado 4).
+      // El sumador/rectificador de precision hace 24.9 x (HIF - FLAT) con rodilla
+      // dura. El RANGE entra en ese mismo nodo de dos formas posibles (ver
+      // RANGE_OFF_K arriba): como TECHO del lazo (lectura del manual, por
+      // defecto) o como OFFSET antes de rectificar (lectura literal del dibujo,
+      // con DML_RANGE_OFF > 0). En la lectura de offset el techo lo pone el
+      // propio VCA (20 dB), no el mando.
+      double raw = (excess * slopeX_ + offK * rangeDb) * gate;
+      double ceil = (offK > 0.0) ? GR_MAX_DB : rangeDb;
+      double demand = raw;                          // GR pedida, antes del techo
+      double target = raw <= 0.0 ? 0.0 : std::min(raw, ceil);
 
       // Ataque program-dependent (manual): 2 ms con reduccion ligera, 600 us
       // con reduccion profunda. OJO: la cota original iba de excess 10..20 dB,
@@ -171,11 +229,15 @@ public:
       // ~1.3 ms, 20 dB o mas -> 600 us. Encaja con el "10/20 dB sobre umbral"
       // del manual leido en dB de REDUCCION pedida, que es la unica magnitud
       // alcanzable en el modelo.
-      double attMs = 2.0 - 1.4 * std::min(demand / 20.0, 1.0);
+      double attMs = 2.0 - 1.4 * std::min(std::max(demand, 0.0) / GR_MAX_DB, 1.0);
       double aK = 1.0 - std::exp(-1.0 / (attMs * 1e-3 * fs_));
 
       if (target > grDb_) grDb_ += aK * (target - grDb_);
       else grDb_ = std::max(target, grDb_ - relStep);
+      // RANGE a 0 = sin de-essing (asi lo indica el frontal y el medidor del
+      // aparato: 0 dB de reduccion). Con la lectura de offset, a RANGE 0 el lazo
+      // seguia teniendo autoridad para delta > THR; se corta aqui de forma
+      // explicita para que el mando cumpla lo que promete su etiqueta.
       if (rangeDb <= 0.0) grDb_ = 0.0;
       if (grDb_ < 1e-4) grDb_ = 0.0;
 
@@ -236,15 +298,27 @@ private:
     if (!warned) { fprintf(stderr, "DML-206xqp: CALIBRACION por entorno %s=%g\n", name, x); warned = true; }
     return std::min(std::max(x, lo), hi);
   }
-  double thrDb_   = calFromEnv("DML_THR_DB",   THR_DB,  -20.0, 6.0);
-  double slopeX_  = calFromEnv("DML_SLOPE_X",  SLOPE_X,   0.25, 60.0);
+  double thrDb_     = calFromEnv("DML_THR_DB",     THR_DB,       -20.0, 6.0);
+  double slopeX_    = calFromEnv("DML_SLOPE_X",    SLOPE_X,        0.25, 60.0);
+  double rangeOffK_ = calFromEnv("DML_RANGE_OFF",  RANGE_OFF_K,    0.0,  8.0);
+  // Constantes de los dos detectadores RMS (segun esquema; hooks DML_ENV_HIF_MS /
+  // DML_ENV_FBW_MS para poder medirlas sin recompilar).
+  double envHif_    = calFromEnv("DML_ENV_HIF_MS", ENV_HIF_S*1e3,  0.01, 200.0) * 1e-3;
+  double envFbw_    = calFromEnv("DML_ENV_FBW_MS", ENV_FBW_S*1e3,  0.1,  500.0) * 1e-3;
+  // Constante del rectificador (promedio de ciclo). 0 = sin etapa de ciclo, o
+  // sea deteccion de un solo polo con el tau del lazo a secas (modo historico /
+  // para medir el efecto del rizado: DML_RECT_MS=0). Por defecto un periodo de
+  // FREQ, que es lo que promedia un rectificador de precision en esa banda.
+  double rectMsEnv_ = calFromEnv("DML_RECT_MS", -1.0, 0.0, 20.0);
 
-  static constexpr double ENV_TC = 0.010;  // constante del detector tipo RMS (CALIBRABLE)
+  static constexpr double ENV_HIF_S = 0.000025; // agudo:  R33 10K x C13 ~2.5 nF  ~25 us
+  static constexpr double ENV_FBW_S = 0.047;    // completa: R73 10K x C23 4.7 uF ~47 ms
   static constexpr double RELEASE_DBPS = 925.0; // del manual original
   static constexpr double METER_DECAY = 0.30;
 
   double fs_ = 48000.0;
-  double envK_ = 0, relStep_ = 0, meterKUp_ = 0, meterKDn_ = 0;
+  double envKHif_ = 0, envKFbw_ = 0, relStep_ = 0, meterKUp_ = 0, meterKDn_ = 0;
+  double rectTau_ = 0.0004;   // constante del rectificador (1/FC), perseguida por bloque
   bool freqDirty_ = true;
 
   // ramas por canal: comparten coeficientes (lpCur/apCur interpolados), cada
@@ -257,7 +331,7 @@ private:
     c.a1 += k*(t.a1-c.a1); c.a2 += k*(t.a2-c.a2);
   }
 
-  double envFull_ = 1e-9, envHf_ = 1e-9;
+  double envFull_ = 1e-9, envHf_ = 1e-9, envRectF_ = 1e-9, envRectH_ = 1e-9;
   double lastFullDb_ = -120.0, lastHfDb_ = -120.0;   // lecturas para sondeos
   double grDb_ = 0, meterDb_ = 0, inDb_ = -120;
   double bypassMix_ = -1.0, modeMix_ = -1.0;

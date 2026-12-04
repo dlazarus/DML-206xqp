@@ -242,3 +242,114 @@ trata como ganancia instantánea. Merece mirarse en el manual de servicio
 comparador y el VCA, entonces "SLOPE 8 + rodilla dura" sería incompleto y habría
 que añadir una constante de suavizado — lo cual explicaría a la vez su ataque más
 rápido y su respuesta gradual desde deltas bajos.
+
+---
+
+# 6. Baseline NUEVO tras aplicar el esquema (4-dic tarde)
+
+Cambio en `src/dsp.h` (**solo lectura → escritura**, orden del usuario: «manda la
+evidencia documentada»): **los dos detectadores RMS con constantes de tiempo
+distintas**, las del esquema de servicio — rama **aguda τ ≈ 25 µs** (R33 10K ×
+C13 ≈ 2.5 nF) y rama **banda completa τ ≈ 47 ms** (R73 10K × C23 4.7 µF) — en vez
+del `ENV_TC = 10 ms` único para las dos. Delante del filtro del lazo va el
+**promedio de ciclo del rectificador** (1 periodo de FREQ ≈ 0.4 ms con 2.5 kHz);
+sin él, un τ de 25 µs es más corto que un periodo de la banda y deja ~14 dB de
+rizado a 2×F → falsos disparos del 3.7 % en material sin eses. Evidencia completa
+en `docs/SCHEMATIC-NOTES.md` §3 y §6. Hooks: `DML_ENV_HIF_MS`, `DML_ENV_FBW_MS`,
+`DML_RECT_MS`, `DML_RANGE_OFF`.
+
+Renders regenerados con el kit de `dml-vs-902` (FREQ 2.5 kHz, MODE NORMAL) en
+`/tmp/dmlnew/{norm,max}-*.wav`, analizados contra **los mismos** renders del
+Lindell de la sección anterior.
+
+## Transitorios (`hf-step.wav`) — aquí estaba el defecto
+
+| | subida al 90 % | aguanta al 50 % | baja a 1 dB | tasa media |
+|---|---|---|---|---|
+| L902 norm | 1.3 ms | 26.2 ms | 30.5 ms | 189 dB/s |
+| L902 max  | 0.6 ms | 35.9 ms | 46.8 ms | 401 dB/s |
+| DML norm **antes** | 3.9 ms | 41.8 ms | 46.5 ms | 64 dB/s |
+| **DML norm ahora** | **1.5 ms** | 8.0 ms | 8.7 ms | 342 dB/s |
+| DML max **antes** | 6.1 ms | 36.3 ms | 46.8 ms | 377 dB/s |
+| **DML max ahora** | **1.2 ms** | 12.8 ms | 21.9 ms | **822 dB/s** |
+
+**Ataque: corregido.** Antes 3.9–6.1 ms; ahora **1.2–1.5 ms**, dentro del manual
+(2 ms con reducción ligera, 600 µs con profunda) y del comercial medido (0.6–1.3 ms).
+En `probe_range` (dos tonos) el 63 % llega a los **0.7 ms**, y con ráfaga súbita de
+ese a los **1.33 ms**.
+
+**Liberación: ahora manda la ley del VCA.** Con el mando al máximo medimos
+**822 dB/s**, o sea el dato del manual (**925 dB/s**) casi clavado; antes nos
+quedábamos en 377 dB/s porque el detector de 10 ms era el cuello de botella.
+Vamos **más rápido que el Lindell** (189 dB/s en NORM) — igual que con la rodilla:
+es una elección suya de emulación, no un dato del aparato.
+
+## Cuánto actúa (`ese-musical.wav` y voz real)
+
+| material / bicho | % tiempo (eses) | GR media eses | GR p95 | cuerpo (media) |
+|---|---|---|---|---|
+| ese-musical — L902 norm | 46.4 % | 6.01 dB | 6.78 | 5.92 dB |
+| ese-musical — DML norm **antes** | 45.7 % | 3.65 dB | 4.00 | 3.69 dB |
+| **ese-musical — DML norm ahora** | **46.0 %** | 3.63 dB | 4.00 | 3.16 dB |
+| voz retocada — L902 norm | 21.7 % | 4.40 dB | 6.32 | 3.97 dB |
+| **voz retocada — DML norm ahora** | **52.0 %** | 1.52 dB | 3.65 | 1.48 dB |
+| **voz natural limpia — DML norm ahora** | **13.9 %** | 0.52 dB | — | — |
+
+Reparto distinto: el detector agudo rápido hace que **actúe más veces y cierre
+menos** (más redistribuido, como el carácter del comercial), pero en voz real el
+porcentaje sube bastante (52 % frente al 21.7 % del Lindell).
+
+## Curva delta→GR (`ratio-sweep.wav`)
+
+| delta de entrada | L902 norm | DML norm **antes** | **DML norm ahora** |
+|---|---|---|---|
+| −12.0 dB | 0.14 | 0.00 | 0.26 |
+| −6.0 | 1.93 | 0.00 | 0.26 |
+| −4.5 | 2.77 | 0.35 | 0.57 |
+| −3.0 | 4.02 | 1.53 | 1.63 |
+| −1.5 | 4.48 | 2.03 | 2.21 |
+| +1.7 | 5.53 | 3.70 | 3.42 |
+
+La cola por encima de −4.5 dB aparece con el detector rápido: el lazo responde a
+las **variaciones de timbre** del cuerpo (no solo a las eses), porque la referencia
+de banda completa va a 47 ms y la rama aguda va casi en tiempo real. En el mismo
+sentido va el `lf-tone`:
+
+| material sin eses | % tiempo | GR media | GR max |
+|---|---|---|---|
+| L902 norm | 0.0 % | 0.00 | 0.16 dB |
+| L902 max | 6.1 % (cuerpo) | 0.62 | 1.19 dB |
+| DML norm **antes** | 0.0 % | 0.00 | 0.00 dB |
+| **DML norm ahora** | 18.3 % | 0.39 | 0.51 dB |
+
+Es el precio de la detección cuasi-picosa del esquema. Magnitud pequeña (≤0.5 dB),
+pero **`THR_DB = -2.0` se calibró a oído con el detector simétrico viejo**: hay que
+volver a votarlo con el nuevo (siguiente paso). Hooks `DML_ENV_HIF_MS` /
+`DML_ENV_FBW_MS` permiten A/B sin recompilar.
+
+## Arranque / onset
+
+Con la referencia de banda completa lenta, el paso brusco silencio→señal mete un
+transitorio ancho por la rama aguda mientras la referencia está baja: el lazo se
+cierra sobre él. `probe_range` lo mide acotado (−13 dB el primer bloque de 5 ms y
+cerrado en ~20 ms). **No es un defecto nuestro**: es exactamente lo que muestra el
+Lindell medido (≈10 dB abajo en el arranque, 30–50 ms en abrir).
+
+## Objetivo (chirimbolo) con los ajustes nuevos
+
+- `sanity 1 kHz` con el lazo clavado a −20 dB: **THD = 0.000 % (−175.9 dB)**, igual
+  antes y después del cambio → la reducción estática no introduce distorsión.
+- Barrido de impulso (params de fábrica): <1 kHz **−0.00 dB**, ≥5 kHz **−4.00 dB**
+  (el tope del RANGE), **fase 0°** en toda la banda, latencia 0. Sigue siendo un
+  split coherente en fase.
+
+## Qué deja esta pasada
+
+1. **Ataque: fiel** ✓ (antes era lo que cojeaba, y era lo que se quejó el usuario).
+2. **RANGE: se queda como TECHO** (manual: «atenuación máxima 0…20 dB»; el frontal
+   etiqueta el mando en dB y la columna de LEDs también). La lectura literal de
+   offset del dibujo está implementada con `DML_RANGE_OFF=1`, y medida: con el mando
+   en NORM **clava el medidor en 20 dB en el 18.9 % de los frames**, que es justo el
+   «tragado» que el manual prohíbe en la zona NORM. Ver `docs/SCHEMATIC-NOTES.md` §6.
+3. **Pendiente**: re-votar `THR` a oído con el detector nuevo, y confirmar en
+   Debian el valor máximo del RANGE del Lindell.

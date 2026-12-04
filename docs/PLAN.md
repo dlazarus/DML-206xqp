@@ -345,7 +345,36 @@ mano). Con la version nueva: **correlacion de envolvente 0.977 con desfase
   analógico (≈2.5-3 dB, no -4), y SLOPE 1.6 es plausible de orden de magnitud
   pero a ajustar. La pieza que manda es el oído + chirimbolo.
 
+### Detectadores ASIMÉTRICOS (4-dic tarde): **CORREGIDO EL ATAQUE** ← lo más importante de la pasada
+- Queja del usuario: «el ataque del nuestro es lento». Confirmado por el esquema de
+  servicio: los dos conversores RMS del aparato **no** comparten constante — rama
+  aguda **τ ≈ 25 µs** (R33 10K × C13 ≈ 2.5 nF) y banda completa **τ ≈ 47 ms**
+  (R73 10K × C23 4.7 µF). Nosotros teníamos un `ENV_TC = 10 ms` para las dos.
+- Aplicado en `src/dsp.h`: dos constantes + **promedio de ciclo del rectificador**
+  (1/FC) delante del filtro del lazo (sin él, 25 µs < un periodo ⇒ ~14 dB de
+  rizado ⇒ falsos disparos). Todo con hooks: `DML_ENV_HIF_MS`, `DML_ENV_FBW_MS`,
+  `DML_RECT_MS`, `DML_RANGE_OFF`.
+- Medido (`probe_range` OK, `versus.py` contra los renders del Lindell):
+  ataque **3.9–6.1 ms → 1.2–1.5 ms** (manual: 600 µs–2 ms; comercial: 0.6–1.3 ms);
+  liberación con el mando al máximo **822 dB/s** (el 925 dB/s del manual);
+  referencia de banda completa tarda **70 ms** en leer +12 dB (program-dependent ✔).
+- Efecto secundario documentado: actúa **más veces y cierre menos** (voz retocada:
+  52 % del tiempo, media 1.52 dB; `lf-tone` sin eses: 18.3 % a 0.39 dB). THD sigue
+  en −176 dB y la respuesta en frecuencia/fase no cambia (chirimbolo).
+- **RANGE se queda como TECHO** (manual «atenuación máxima 0…20 dB» + frontal en dB);
+  la lectura de offset literal del dibujo está implementada (`DML_RANGE_OFF=1`) y
+  medida: clava el medidor en 20 dB con el mando en NORM. Ver `docs/SCHEMATIC-NOTES.md` §6.
+- Regresiones nuevas en `test/probe_range.cpp`: la referencia de banda completa es
+  LENTA (20–200 ms), la rama aguda es RÁPIDA (<4 ms), y el hoyo del onset tras
+  silencio queda **acotado** por el techo y se cierra (antes se comprobaba que no
+  hubiera hoyo: el aparato y el comercial sí lo tienen, ~10 dB / 30–50 ms).
+
 ## Siguiente sesión (plan)
+0. **Re-votar `THR_DB` a oído con el detector nuevo** (el −2.0 actual se calibró con
+   el detector simétrico viejo). Herramientas: `DML_ENV_HIF_MS`/`DML_ENV_FBW_MS`,
+   `./tools/battery.sh`, `./tools/natural.sh`. Decidir también si se quiere seguir
+   con el RANGE de techo (recomendado, ver arriba) y confirmar en Debian el máximo
+   del RANGE del Lindell.
 1. **Calibración de THR a oreja en REAPER** con grabaciones vocales reales con
    sibilancia (el usuario aún no tiene buenas señales: conseguirlas primero):
    - Barrer RANGE/FREQ a oído; ajustar **THR** en `src/dsp.h` (SLOPE ya dura).
@@ -374,8 +403,12 @@ mano). Con la version nueva: **correlacion de envolvente 0.977 con desfase
   float32 para oír fuera de la DAW. No entra en `./build.sh` (necesita un WAV).
   No versionar pistas de terceros: analizarlas desde fuera del repo (`~/Documents`).
 - Hook de calibración (solo depuración): `DML_THR_DB=-2.7 ./build/probe_wav …`
-  o `DML_THR_DB=-2.7 reaper` (también `DML_SLOPE_X`). Avisa por stderr; sin la
-  variable usa los valores del código. No es parámetro ni control del frontal.
+  o `DML_THR_DB=-2.7 reaper` — y `DML_SLOPE_X`, `DML_ENV_HIF_MS`, `DML_ENV_FBW_MS`
+  (las dos constantes de detección), `DML_RECT_MS` (promedio de ciclo; 0 = sin
+  promedio), `DML_RANGE_OFF` (RANGE como offset en vez de techo). Avisa por stderr;
+  sin la variable usa los valores del código. No son parámetros ni controles del
+  frontal. Con cualquier hook activo, `probe_range` omite los checks de magnitud
+  (siguen los de estructura) y el build sigue dando `TODO OK`.
 - `./tools/battery.sh voz.wav [outdir]` → batería de archivos procesados
   (matriz `THRS` × `FREQS` × `RANGES`); `BLIND=1` los baraja como `bat01…` y
   deja la clave en `INDEX.txt`. Salida fuera del git (por defecto

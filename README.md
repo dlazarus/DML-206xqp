@@ -34,9 +34,13 @@ El mini-host (`build/clap_host_test`) ejecuta la batería de checks (params,
 GR, HF ONLY, bypass, estado, render de GUI a PNG) y debe terminar con
 `RESULTADO: TODO OK`.
 
-Para **calibrar la rodilla a oído** sin recompilar existe un hook de
+Para **calibrar la rodilla a oído** sin recompilar existen hooks de
 depuración (nada que ver con el frontal, que no tiene umbral):
-`DML_THR_DB=-2.7 reaper` cambia el umbral de la comparación en esa sesión, y
+`DML_THR_DB=-2.7 reaper` cambia el umbral de la comparación en esa sesión;
+`DML_ENV_HIF_MS` / `DML_ENV_FBW_MS` cambian las constantes de los dos detectadores
+(agudo / banda completa), `DML_RECT_MS` la del promedio de ciclo del rectificador
+(0 = sin promedio) y `DML_RANGE_OFF` lee el RANGE como offset en lugar de techo.
+Valores de fábrica y por qué, en `docs/SCHEMATIC-NOTES.md`. Y
 `./docs/COMPARE-902.md` describe el protocolo para **comparar nuestro DSP con el
 de otro de-esser** (señales de prueba deterministas con `./tools/sig902.py` y
 medición por fuera con `./tools/versus.py`: cuánto actúa, curva delta→GR,
@@ -64,7 +68,9 @@ clics.
 ## Estructura
 
 - `src/dsp.h` — el DSP del de-esser (split Butterworth 2º + todo-paso
-  complementario, detectores tipo RMS en dB, VCA lineal en dB, y puerta de nivel
+  complementario, **dos detectadores RMS con constantes distintas: aguda ~25 µs y
+  banda completa ~47 ms, las dos secciones del esquema de servicio**, con el
+  promedio de ciclo del rectificador delante**, VCA lineal en dB, y puerta de nivel
   a −64 dBFS: por debajo de ese nivel de banda completa no hay reducción, como
   en el aparato — no es un umbral de de-essing, que aquí no existe).
 - `src/gui.cpp` — interfaz X11/Cairo (vectorial; la placa estática se

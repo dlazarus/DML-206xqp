@@ -109,8 +109,9 @@ de-essing al subir el mando", pero con reparto distinto:
 | techo de 20 dB | lo pone el mando | lo pone el propio VCA (spec del aparato) |
 | material sin eses | 0.00 dB (transparente) | algo de reducción (el comercial lo muestra) |
 
-Es una **decisión de diseño pendiente**, no un bug: nuestro comportamiento fue
-votado a oído y suena bien; el del esquema es más literal.
+Era una **decisión de diseño pendiente**, no un bug. **Resuelta en el apartado 6**
+(el valor de fábrica se quedó en TECHO, con las razones y las medidas de las dos
+lecturas; la de offset queda viva con `DML_RANGE_OFF=1`).
 
 ## 5. Lo que NO he conseguido aclarar (honestidad sobre el escaneo)
 
@@ -124,13 +125,56 @@ votado a oído y suena bien; el del esquema es más literal.
 - La hoja del filtro (crossover) no la he mirado a fondo: queda pendiente para
   verificar los 2 polos/12 dB/oct y la coherencia de fase del split que usamos.
 
-## 6. Opciones sobre la mesa (nada ejecutado)
+## 6. LO APLICADO (4-dic tarde) — tras la orden del usuario: «manda el esquema»
 
-1. **Detectador asimétrico** (fiel al esquema): envolvente HF rápida (≈ 100 µs–1 ms)
-   + envolvente de banda completa lenta (≈ 40–50 ms). Es el cambio con más
-   evidencia y el que explicaría nuestro ataque lento. **Ojo**: redefine la métrica
-   delta → habría que recalibrar `THR` (voto a oído otra vez) y volver a pasar la
-   batería de comparación.
+**Aplicado: la asimetría de los detectadores.** En `src/dsp.h` hay ahora DOS
+constantes de tiempo, una por rama (`ENV_HIF_S = 25 µs`, `ENV_FBW_S = 47 ms`,
+citadas en el código), en vez del `ENV_TC = 10 ms` único para las dos. Detrás,
+una etapa que en el aparato es el propio rectificador de precisión: **promedia un
+periodo de FREQ** (0.4 ms con 2.5 kHz) para dar la lectura RMS y **después** actúa
+el filtro del lazo. Sin esa etapa, un τ de 25 µs es más corto que un periodo de la
+banda y deja ~14 dB de rizado a 2×F: medido, falsos disparos del 3.7 % sobre
+material sin eses. Con la etapa en cascada el rizado desaparece y el ataque sigue
+siendo rápido. Hooks de depuración: `DML_ENV_HIF_MS`, `DML_ENV_FBW_MS`,
+`DML_RECT_MS` (0 = sin promedio de ciclo, modo histórico).
+
+Medido después (`test/probe_range`, todo `OK`; el detalle en `docs/COMPARE-902.md`):
+ataque al 63 % en **0.7 ms** (antes 4 ms) y con ráfaga de ese **1.33 ms** — dentro
+del manual (2 ms ligero / 600 µs profundo) y del comercial medido (0.6–1.3 ms). La
+referencia de banda completa tarda **70 ms** en leer un salto de +12 dB (era
+casi instantánea): el lazo ahora es program-dependent como el del aparato.
+
+**No aplicado como valor de fábrica: RANGE como offset puro.** La lectura literal
+del dibujo (offset antes de rectificar) está implementada y accesible con
+`DML_RANGE_OFF=1`, pero el valor de fábrica se quedó en **techo**, y no por
+preferencia del oído, sino porque la evidencia escrita va por ahí:
+
+- El manual describe RANGE como **«atenuación máxima 0…20 dB»** (`docs/RESEARCH.md`,
+  apartado RANGE) y el frontal etiqueta el mando **en dB** con la columna de LEDs
+  en dB: si RANGE fuese un offset, la cifra del mando no sería el máximo que
+  enseña el medidor.
+- En el propio esquema el techo también tiene dónde ponerse: la red **R57 22M +
+  Q3 (JFET 2N4251)** sobre el nodo de control es una piqueta de limitación, y el
+  mando vierte en ese nodo. Del escaneo no sale cuál de las dos funciones hace.
+- Medido (`probe_wav` sobre `ese-musical`, FREQ 2.5k, RANGE 4 = NORM): con la
+  lectura de offset **el 18.9 % de los frames se clava en los 20 dB** (el pico del
+  medidor con el mando en NORM), mientras que con la de techo el pico es 4.00 dB.
+  Eso contradice la etiqueta del frontal y el aviso del manual contra el
+  «tragado» en la zona NORM.
+
+**Efecto secundario conocido y documentado:** con el detector agudo rápido, la
+GR ya reacciona a las **variaciones de timbre** (no solo a las eses): en
+`lf-tone` (cuerpo sin eses) actúa el 18.3 % del tiempo pero solo 0.39 dB de media
+(máximo 0.51 dB); el Lindell mide 0.0 % ahí. Y en la voz natural limpia ahora
+actúa menos (13.9 % / 0.52 dB de media, antes 19.9 % / 0.92 dB con THR −2 y
+RANGE 5). **Consecuencia:** `THR_DB = -2.0` fue calibrado a oído con el detector
+simétrico viejo; con el nuevo hay que volver a votarlo (siguiente paso).
+
+## 6-bis. Opciones que se barajaron (histórico, ya no están sobre la mesa)
+
+1. **Detectador asimétrico** (fiel al esquema): envolvente HF rápida + envolvente
+   de banda completa lenta. **→ HECHO (4-dic), ver apartado 6.** Redefine la
+   métrica delta → hay que recalibrar `THR` (voto a oído otra vez).
 2. **RANGE como offset** en lugar de tope: más literal al esquema y al
    comportamiento del comercial, pero cambiaría lo que el oído ya aprobó (hoy actúa
    menos). Se podría implementar como `GR = clamp((delta − THR)·SLOPE + OFFSET(RANGE), 0, 20)`.

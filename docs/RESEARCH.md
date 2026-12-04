@@ -88,6 +88,29 @@ textuales del manual y su interpretación para el port:
 3. **Relación** Δ = (HF_dB − Full_dB). Con voz normal Δ ≈ −15 dB; con
    sibilancia Δ ≈ 0. Reducción objetivo: `GR = clamp((Δ − THR)·SLOPE, 0, RANGE)`
    con THR/SLOPE calibrables (estado actual: **THR=−2.0 dB, SLOPE=8**).
+
+   **LOS DOS DETECTADORES TIENEN CONSTANTES DISTINTAS (4-dic, del esquema de
+   servicio — `docs/SCHEMATIC-NOTES.md` §3):** la envolvente **aguda** va con
+   τ ≈ **25 µs** (`ENV_HIF_S`, R33 10K × C13 ≈ 2.5 nF: casi en tiempo real,
+   cuasi-picosa) y la de **banda completa** con τ ≈ **47 ms** (`ENV_FBW_S`,
+   R73 10K × C23 4.7 µF: referencia de programa lenta). Antes había un único
+   `ENV_TC = 10 ms` para las dos, y por eso el ataque medido era lento
+   (3.9–6.1 ms). Delante del filtro del lazo va el **promedio de ciclo del
+   rectificador** (1 periodo de FREQ ≈ 0.4 ms con 2.5 kHz): sin él, un τ de
+   25 µs no abarca ni un periodo de la banda y deja ~14 dB de rizado a 2×F
+   (falsos disparos). Consecuencia: Δ ahora refleja **variaciones de timbre**
+   además de eses → actúa más veces y cierre menos; `THR` se votó con el
+   detector viejo y **pendiente de re-votar**.
+
+   **RANGE = TECHO, no offset** (decisión 4-dic): el manual lo describe como
+   «atenuación máxima 0…20 dB» y el frontal etiqueta el mando en dB con los LEDs
+   en dB. En el esquema el RANGE vierte en el nodo de control (R50 20K + R49 820K),
+   que admite la lectura de *offset* antes de rectificar —implementada y medible
+   con `DML_RANGE_OFF=1`—, pero esa lectura **clava el medidor en 20 dB con el
+   mando en NORM** (18.9 % de los frames en `ese-musical`), contra el aviso del
+   manual contra el «tragado» en la zona NORM. La red R57 22M + Q3 (JFET) sobre el
+   nodo es, en cambio, una piqueta de limitación: el techo también tiene dónde
+   ponerse. Ver `docs/SCHEMATIC-NOTES.md` §4 y §6.
    THR pasó de −4 a **−2.0** por el primer voto a oído (batería a ciegas de 16
    variantes sobre una voz natural con RANGE en el NORM; ver `docs/PLAN.md`):
    con −4 a FREQ 2.5 kHz el aparato reducía el 35.7 % del tiempo y el oyente
@@ -130,8 +153,12 @@ textuales del manual y su interpretación para el port:
    o sea **menos de 1 dB de Δ**: leerlo como Δ puro hacía la cota inalcanzable y
    el ataque se quedaba siempre en 2 ms. En el modelo se reesala a la **demanda de
    reducción** (`excess·SLOPE`, antes del tope de RANGE): 10 dB pedidos → ~1.3 ms,
-   ≥20 dB → 600 µs. Medido en `probe_range`: 63 % en ~4 ms (lo domina el detector
-   RMS de 10 ms) y release total 21.3 ms ≈ 20 dB / 925 dB/s.
+   ≥20 dB → 600 µs. Medido en `probe_range` **tras los dos tau del esquema**:
+   63 % en **0.7 ms** (dos tonos) y **1.33 ms** con ráfaga súbita de ese —antes
+   4 ms, lo dominaba el detector de 10 ms—, y release total ~20.7 ms ≈ 20 dB /
+   925 dB/s ✓. En `hf-step` contra el Lindell: subida al 90 % **1.5 ms** (NORM) y
+   **1.2 ms** (máximo), y con el mando al máximo **822 dB/s** de liberación, el
+   925 dB/s del manual casi clavado (`docs/COMPARE-902.md` §6).
 5. **Aplicación**: NORMAL → ganancia (lineal en dB) sobre toda la señal;
    HF ONLY → ganancia solo sobre la rama HP y suma con la LP intacta.
 
