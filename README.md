@@ -37,6 +37,11 @@ GR, HF ONLY, bypass, estado, render de GUI a PNG) y debe terminar con
 Para **calibrar la rodilla a oído** sin recompilar existe un hook de
 depuración (nada que ver con el frontal, que no tiene umbral):
 `DML_THR_DB=-2.7 reaper` cambia el umbral de la comparación en esa sesión, y
+`./docs/COMPARE-902.md` describe el protocolo para **comparar nuestro DSP con el
+de otro de-esser** (señales de prueba deterministas con `./tools/sig902.py` y
+medición por fuera con `./tools/versus.py`: cuánto actúa, curva delta→GR,
+ataque/liberación), más el *baseline* nuestro.
+
 `./tools/natural.sh voz-natural.wav voz-con-eses.wav ["2 5 8"]` dice qué RANGE
 devuelve una pista con eses de más al **equilibrio eses/cuerpo** de la natural
 (mide bandas 150–3k / 5–10k / 10–20k con `ffmpeg`): el criterio objetivo de
