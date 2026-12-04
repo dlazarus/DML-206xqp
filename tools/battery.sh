@@ -12,6 +12,7 @@
 #   THRS="-4.0 -2.7 -2.0"  FREQS="2500 5000"  RANGES="5 12"
 #   SLOPES="8"             (DML_SLOPE_X; por defecto la del codigo)
 #   OFFS="0 1"             (DML_RANGE_OFF: 0 = RANGE como techo, 1 = como offset)
+#   HIFS="0.025 10"        (DML_ENV_HIF_MS)  FBWS="47 10"  (DML_ENV_FBW_MS)
 #   BLIND=1                baraja y llama a los items bat01.. (clave en INDEX.txt)
 #   DRY=1                  cuela la propia toma sin procesar como control ciego
 #   CONTROL=otro.wav       el control ciego es OTRO fichero (p.ej. la toma
@@ -37,6 +38,11 @@ SLOPES="${SLOPES:-8}"
 # 1 = RANGE como OFFSET inyectado en el nodo (lectura literal del esquema).
 # Poner OFFS="0 1" para que la matriz compare las dos lecturas.
 OFFS="${OFFS:-0}"
+# Constantes de los DOS detectadores (hooks DML_ENV_HIF_MS / DML_ENV_FBW_MS, en ms).
+# Por defecto los valores del codigo: aguda 0.025 ms (25 us) y banda completa 47 ms.
+# P.ej. FBWS="47 20 10" compara la lectura del esquema (lenta) con una referencia local.
+HIFS="${HIFS:-0.025}"
+FBWS="${FBWS:-47}"
 
 mkdir -p "$OUT"
 rm -f "$OUT"/*.wav "$OUT/INDEX.txt"
@@ -56,24 +62,24 @@ echo "-------------------------------------------------------------------------"
 # Se convierte a float32 con ffmpeg para que ni el formato ni el tamano lo
 # delaten; sin ffmpeg se copia tal cual.
 COMBOS=""
-for sl in $SLOPES; do for of in $OFFS; do for thr in $THRS; do for fq in $FREQS; do for rng in $RANGES; do
-  COMBOS+="$thr $fq $rng $sl $of"$'\n'
-done; done; done; done; done
-if [ "${DRY:-0}" = "1" ]; then COMBOS+="seco - - - 0"$'\n'; fi
+for sl in $SLOPES; do for of in $OFFS; do for hi in $HIFS; do for fb in $FBWS; do for thr in $THRS; do for fq in $FREQS; do for rng in $RANGES; do
+  COMBOS+="$thr $fq $rng $sl $of $hi $fb"$'\n'
+done; done; done; done; done; done; done
+if [ "${DRY:-0}" = "1" ]; then COMBOS+="seco - - - 0 0 0"$'\n'; fi
 if [ -n "${CONTROL:-}" ]; then
   [ -f "$CONTROL" ] || { echo "CONTROL no existe: $CONTROL"; exit 2; }
-  COMBOS+="control - - - 0"$'\n'
+  COMBOS+="control - - - 0 0 0"$'\n'
 fi
 BLIND="${BLIND:-0}"
 if [ "$BLIND" = "1" ]; then COMBOS=$(printf '%s' "$COMBOS" | shuf); fi
 
 n=0
-while read -r thr fq rng sl of; do
+while read -r thr fq rng sl of hi fb; do
  [ -n "${thr:-}" ] || continue
  n=$((n+1))
  # etiqueta sin printf (el locale con coma lo estropea) ni espacios
  tag="thr${thr}"; tag="${tag//+/p}"; tag="${tag//-/m}"; tag="${tag//./_}"
- tag="${tag}_f${fq}_r${rng}_sl${sl}_o${of:-0}"
+ tag="${tag}_f${fq}_r${rng}_sl${sl}_o${of:-0}_h${hi:-0}_b${fb:-0}"
  if [ "$BLIND" = "1" ]; then tag=$(printf "bat%02d" $n); fi
  f="$OUT/$tag.wav"
  if [ "$thr" = "control" ]; then         # control ciego: OTRO fichero dado
@@ -96,6 +102,7 @@ while read -r thr fq rng sl of; do
    continue
  fi
     txt=$(DML_THR_DB="$thr" DML_SLOPE_X="$sl" DML_RANGE_OFF="${of:-0}" \
+          DML_ENV_HIF_MS="${hi:-0.025}" DML_ENV_FBW_MS="${fb:-47}" \
           ./build/probe_wav "$IN" "$fq" "$rng" 0 -o "$f" 2>/dev/null || true)
     res=$(sed -n 's/^RESUMEN //p' <<<"$txt" || true)
     gr=$(sed -n 's/.*grmed=\([0-9.]*\).*/\1/p' <<<"$res" || true)
