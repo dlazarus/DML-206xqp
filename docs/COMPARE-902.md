@@ -133,6 +133,21 @@ Renders del Lindell en REAPER (Debian + wine 9.21 + yabridge), analizados con
 `tools/versus.py` (`--skip 100` en `stats` para ignorar el arranque). Todos los
 bichos sin retardo detectable (0.0 ms). "norm" = centro del arco NORM de cada
 frontal (el nuestro son 4 dB); "max" = mando al máximo; "hf" = HF ONLY.
+**FREQ 2.5 kHz en los dos** (comparación manzanas con manzanas).
+
+**Cómo leen el mando los dos aparatos** (dato del usuario, por el medidor de
+GAIN REDUCTION): en el Lindell, en la posición NORM el led llega hasta **6 dB** y
+con el mando al máximo llega a **20 dB** (todos los leds). En el nuestro, la
+posición NORM (3ª marca) vale **4 dB** de tope y el máximo 20 dB. La medida cuadra
+con lo observado: GR media ≈ 90 % del tope en ambos (6.01 / ~6 dB y 3.65 / 4 dB),
+y el tope medido del Lindell en NORM sale 6.8 dB (el medidor de leds es
+cuantizado, de ahí la diferencia de unas décimas).
+
+O sea: **su NORM es 6 dB de autoridad y el nuestro 4 dB**, y sin embargo el oído
+pidió 4 dB (con 5 ya salían "eses un pelín apagadas"). Se explica por la rodilla:
+con la nuestra DURA casi cada ese disparada recibe el tope entero, mientras que la
+suya REPARTE ese tope entre muchas más frames (actúa el 46–55 % del tiempo). Mismo
+efecto percibido, distinto reparto.
 
 ## Cuánto cierra y cuánto tiempo actúa (`ese-musical.wav`)
 
