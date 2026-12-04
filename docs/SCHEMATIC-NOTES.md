@@ -185,3 +185,86 @@ simétrico viejo; con el nuevo hay que volver a votarlo (siguiente paso).
 Antes de tocar nada de esto: decidir con el usuario, y si se hace el punto 1,
 hacerlo **con hook de depuración** (como `DML_THR_DB`) para poder medir y votar
 antes de fijar valores.
+
+## 7. ¿Y el THR? Lo que dice (y lo que NO puede decir) el esquema
+
+Segunda pasada (4-dic), con los tres sitios que gobiernan el **cero del lazo**
+(localizado en los planos; los PDFs del servicio no tienen capa de texto: `pdfinfo`
+dice 1 página por archivo y `pdftotext` no saca nada, o sea no existe hoja de
+*adjustments* que copiar).
+
+### 7a. Dónde está el cero — EVIDENCIA (confianza alta)
+
+El lazo suma en un nodo y **rectifica con diodos** (CR9/CR10 en el lazo del
+sumador de precisión ½OA5, `R52 = 249K`). Eso pone un **cero DURO** donde la
+corriente resultante del nodo cruza el 0:
+
+| contribución al nodo | componente | peso |
+|---|---|---|
+| RMS aguda (HIF) | `R47 10K` (precedida del INVERTER ½OA5) | 249K/10K = 24.9× |
+| RMS banda completa (FLAT) | `R53 10K` | 24.9× con signo opuesto |
+| **mando RANGE** | `R50 20K` (cursor 0…+15 V) → `R49 820K` | corriente inyectada |
+| **bias de fábrica** | `R48 10M` → `R51 50K`, rotulado **«GAIN OFFSET»** | corriente ínfima (10 MΩ) |
+| etapa «COMPARATOR» | `½OA6` + `R59 2K` desde FLAT + `R62 787K` (+) + `R63 100K`/`R61 2.43K` desde −15 V, salida por `CR11` | ver 7c |
+
+Es decir: **un "umbral" en dB NO es una constante de diseño del circuito**; es el
+punto donde se equilibran esas corrientes.
+
+### 7b. El valor numérico está **ajustado a mano en fábrica** — EVIDENCIA (confianza alta)
+
+Tres trims regulan el punto de trabajo DC, y ninguno lleva valor "teórico":
+
+1. `R51 50K` **«GAIN OFFSET»** (con `R48 10M`) sobre el nodo de control.
+2. **`SYM` de cada conversor RMS**: `R41 (R68) 50K` con `R40 (R66) 4.7M` — uno por
+   sección (HIF y FBW).
+3. **`SYM` del propio VCA**: `R15 50K` entre +15 y −15 entrando al pin `SYM` del
+   bloque `VCA` (pines `SYM / E / +V / IN / OUT / GND / −V`).
+
+Un trim `SYM` en un conversor logarítmico dbx es la nulificación del offset (que
+0 dB de señal dé 0 V de salida DC). **Conclusión honesta: el THR en dB del aparato
+no se puede leer del esquema, porque por diseño es lo que el técnico deje ajustado
+en cada unidad** (dos 902 distintos no tienen por qué tener el mismo umbral). Lo
+que sí es fijo es el *mecanismo* (cero duro en el nodo + corrientes de bias) y que
+**el RANGE mueve ese cero**.
+
+Y falta la conversión voltios↔dB: la **ley mV/dB** de los conversores RMS y del VCA
+NO está en los planos. Comprobado mirando la salida de los conversores: es un
+seguidor de emisor `Q7` con `R43 (R60) 100K` a −15 V yendo «TO RMS CONTROL / VCA
+SECTION» — eso da la *forma* (negativo con niveles bajos) pero no la *pendiente*.
+El bloque `VCA` y el array `146221` son partes propietarias dbx (en el plano solo
+cajas con números de pieza tipo «…0031»).
+
+### 7c. La etapa «COMPARATOR» — probable detector de NIVEL de programa (confianza media)
+
+`½OA6`: entrada por `R59 2K` **desde la rama FLAT** (no desde la diferencia),
+partición `R63 100K` / `R61 2.43K` desde −15 V (⇒ V+ ≈ −15·2.43/102.4 ≈ **−0.36 V**),
+realimentación **positiva** `R62 787K` (⇒ enclavamiento/histéresis) y salida por
+`CR11` al nodo de control. Leo ahí un **disparador de nivel de programa** (con
+histéresis) más que un umbral de la comparación eses-vs-cuerpo: la entrada es la
+banda completa, y el 2K es una inyección fuerte. Si eso es lo que hace, el aparato
+tiene su propio «no reduzcas si el programa está por debajo de X», que es lo que
+nosotros modelamos con la **puerta de nivel** (`GATE_DB = −64 dBFS`, derivada de la
+ventana −40…+24 dBu del manual, no del esquema). Encaja; no lo prueba.
+
+### 7d. Orden de magnitud del offset del RANGE (para el hook `DML_RANGE_OFF`)
+
+Con la piqueta del rango: con el cursor a tope, RANGE inyecta
+`15 V / 820K = 18.3 µA` en el nodo; una diferencia de 1 dB entre las dos ramas
+aporta `S / 10K`, siendo `S` la ley mV/dB de los conversores (no publicada aquí).
+La autoridad del mando en equivalentes-dB es entonces `0.183 / S` dB: **≈18 dB si
+S = 10 mV/dB, ≈9 dB si S = 20 mV/dB**. Es del mismo orden que los **20 dB** del
+recorrido del frontal, lo cual es coherente con que el mando esté desplazando el
+cero del lazo (lectura de *offset*). Pero como depende de `S`, **es una
+comprobación de orden de magnitud, no una medida**.
+
+### 7e. Qué hacemos con `THR_DB` en el plugin
+
+- El esquema **no da un número**: da el mecanismo (cero duro + biases) y dice que
+  ese cero **se trims en fábrica**. Nuestro `THR_DB` es el modelo de ese cero
+  trimado; `−2.0 dB` viene del voto a ciegas (3-dic) con el detector simétrico viejo.
+- Con los detectadores asimétricos nuevos (4-dic) el valor hay que **volver a
+  medirlo/votarlo**: la métrica delta cambió (actúa el 52 % del tiempo en voz
+  retocada frente al 21.7 % del Lindell). Eso no es «preferencia de oído contra
+  evidencia»: es que el número no está en el papel y hay que sacarlo de medida.
+- Lo que **sí** quedaría fiel al esquema es la *dependencia* del cero con el RANGE
+  (hook `DML_RANGE_OFF=1`), no su valor absoluto.
