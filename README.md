@@ -34,6 +34,11 @@ GR, HF ONLY, bypass, estado, render de GUI a PNG) y debe terminar con
 Para **calibrar la rodilla a oído** sin recompilar existe un hook de
 depuración (nada que ver con el frontal, que no tiene umbral):
 `DML_THR_DB=-2.7 reaper` cambia el umbral de la comparación en esa sesión, y
+`./tools/natural.sh voz-natural.wav voz-con-eses.wav ["2 5 8"]` dice qué RANGE
+devuelve una pista con eses de más al **equilibrio eses/cuerpo** de la natural
+(mide bandas 150–3k / 5–10k / 10–20k con `ffmpeg`): el criterio objetivo de
+"suena natural".
+
 `./tools/battery.sh voz.wav [outdir]` genera una batería de archivos ya
 procesados (matriz `THRS` × `FREQS` × `RANGES`; con `BLIND=1` salen barajados
 como `bat01…` y la clave queda en `INDEX.txt`; con `DRY=1` se cuela además la

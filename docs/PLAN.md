@@ -65,38 +65,59 @@
   sensible** (una senoidal pura en la zona de la joroba, ~2×FC, pide tope de
   GR). El 1 kHz con FREQ 2.5k cae justo en la rodilla (delta ≈ −4.2 dB).
 
-### Batería ciega de RANGE — 2ª ronda, con el control correcto (en curso)
+### Pruebas ciegas de RANGE — lección de diseño y 3ª tanda (en curso)
 
-**La primera tanda estaba mal planteada** (`dml-range-ciego/`): meter la toma
-natural como control contra sí misma procesada no vale — la comparación útil es
-**"¿el de-esser devuelve a una voz con eses de más el aspecto de la voz
-natural?"**. O sea: se procesa `test-s.wav` (eses exageradas a propósito) y el
-control ciego es `original-s.wav` (la misma toma, natural). Si el de-esser hace
-su trabajo, alguna variante procesada debería preferirse a la retocada y
-acercarse (o empatar) con la natural.
+**Tanda 1 (`dml-range-ciego`, descartada):** natural procesada contra la propia
+natural. No vale: la que tiene más eses gana por definición.
 
-Tanda en `~/Documents/REAPER Media/dml-esser-natural/` (barajada, clave en su
-`INDEX.txt`): **RANGE 3, 4, 5, 6 y 8** con el resto por defecto (THR −2.0,
-FREQ 2.5k, SLOPE 8) + **control = la toma natural**.
+**Tanda 2 (`dml-esser-natural`, votada el 4-dic):** se procesa `test-s.wav` (eses
+subidas a propósito) y el control ciego es `original-s.wav` (natural).
+**Voto: ganó el control (la natural) y «las 6 con las eses demasiado marcadas;
+ninguna me valdría en una mezcla».** Y el oido tenia razón — medido con
+`tools/natural.sh` (relación eses/cuerpo, no nivel absoluto):
 
-| ítems | RANGE | GR medio | %reduc |
+- `test-s.wav` trae **+3.46 dB (5–10k) y +4.72 dB (10–20k)** sobre la natural.
+- Desvío del equilibrio **respecto a la natural** tras procesar (0.00 = igual):
+
+| RANGE | THR −4 | THR −2 | THR −1 |
 |---|---|---|---|
-| procesado (eses de mas) | 3 | 0.59 | 20.8 % |
-| procesado | 4 | 0.78 | 20.8 % |
-| procesado | 5 | 0.95 | 20.8 % |
-| procesado | 6 | 1.13 | 20.8 % |
-| procesado | 8 | 1.45 | 20.8 % |
-| **control** | — (natural) | 0 | — |
+| 5 | +0.60 / +1.22 | +0.77 / +1.16 | +0.99 / +1.44 |
+| 6 | +0.13 / +0.58 | +0.41 / +0.60 | +0.68 / +0.97 |
+| 7 | −0.28 / −0.01 | **+0.09 / +0.11** | +0.41 / +0.55 |
+| 8 | −0.65 / −0.56 | −0.17 / −0.33 | +0.19 / +0.21 |
 
-Por medida, el exceso de la retocada sobre la natural es de ~**1.3 dB** en las
-frames afectadas (y +3.4/+4.8 dB integrando 5–10k / 10–20k): eso pide un GR de
-~1.3 dB en esas frames, o sea **RANGE 5–6 por medida**. Si tu voto cae ahí, se
-confirman de golpe el THR −2.0 y el centro del NORM.
+Con THR −2 hacen falta **RANGE ≈ 7** para devolver el equilibrio natural — **fuera
+de la región NORM** (que acaba en 6.25). O sea: la tanda 2 no discriminaba porque
+el objetivo estaba **fuera de la autoridad de la herramienta**; con RANGE ≤ 6
+sobraban eses de verdad. Y un estante de EQ de +4 dB no es un problema de eses
+real: es brillo permanente, no transitorio.
 
-La opción `CONTROL=<fichero>` de `tools/battery.sh` mete ese control dentro del
-barajado y lo pasa por ffmpeg a float32 (audio **bit a bit** el original,
-verificado con MD5) para que no se delate por tamaño (84 bytes de diferencia de
-metadatos) ni por profundidad de bits.
+**Lección:** una prueba a ciegas solo discrimina si el problema es del tamaño que
+la herramienta puede resolver, y el criterio correcto es la **relación
+eses/cuerpo** (bandas 150–3k / 5–10k / 10–20k), no el nivel absoluto.
+
+**Tanda 3 (`dml-natural-3`, en curso):** problema fabricado a la medida de la
+herramienta = natural + highshelf **+3.0 dB @ 6 kHz** → exceso medido
++1.44 / +2.16 dB. Grid **RANGE 2 / 3.5 / 5 / 6.5 / 8** (THR −2, FREQ 2.5k) + la
+**natural como control ciego** (`CONTROL=`). Predicción por medida:
+
+| RANGE | eses–cuerpo | brillo–cuerpo | |
+|---|---|---|---|
+| sin procesar | +1.44 | +2.16 | sobran eses |
+| 2 | +0.76 | +1.12 | sobran eses |
+| 3.5 | +0.37 | +0.48 | sobran eses |
+| **5** | **+0.09** | **−0.03** | **en su sitio** |
+| 6.5 | −0.13 | −0.43 | de-ess de más |
+| 8 | −0.28 | −0.73 | de-ess de más |
+
+**RANGE 5 — el centro del NORM — cae clavado en el equilibrio natural.** Si al
+oir la tanda sale que el ítem «más natural» es ese, queda confirmado a la vez el
+THR −2.0 y el centro del NORM. Escalón ~0.4 dB por paso: es una prueba fina.
+
+Herramientas nuevas: `tools/natural.sh` (la tabla de desíos anterior, para
+cualquier par objetivo/problema) y `CONTROL=<fichero>` en `tools/battery.sh`
+(control ciego metido en el barajado, pasado a float32 por ffmpeg — audio bit a
+bit el original, verificado con MD5 — para no delatarse por tamaño ni formato).
 
 ### Voto a oído de la batería a ciegas (3-dic) → **THR_DB = −2.0**
 
