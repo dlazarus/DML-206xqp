@@ -319,3 +319,64 @@ en NORM. Se vota **RANGE** (que es el que mueve 3 dB), y el THR se vota **despu�
 con el RANGE ya elegido, donde el enganche/desenganche sí se oye. Con esta toma, el
 equilibrio natural cae en **RANGE ≈ 11 dB** (fuera del NORM 3–5): el NORM deja
 +1.88 dB de eses de más cuando el retoque es de +3.5 dB.
+
+## 9. Hoja "Input & Filter Section" (CHK 7/18/80) — leída (4-dic, noche)
+
+Fuente: `docs/ref/service/902 Filter section schematic.pdf` (sin capa de texto;
+renderizada a 220 dpi y ampliada). **Resumen: nuestra definición de bandas es FIEL;
+la falta de selectividad frente al comercial NO está en el filtro.**
+
+### 9a. Topología real del crossover — CONFIRMA el modelo
+
+- **Entrada**: amp diferencial (½OA1 LF353, dbx #146241) con `R1/R4 1K` + `C1/C2 100 pF`
+  y `R2/R5 10K 1%`, `R3/R6 7.5K 1%`. Los 100 pF dan polos a ~1.6 MHz: es supresión de
+  RF, **no hay ninguna pre-énfasis aguda** en la entrada.
+- **Pasa-bajos = Sallen-Key de 2 polos con buffer unitario** (½OA1 en seguidor: pin 6 a
+  la salida 7):
+  - `R1 = R9A (potencia del FREQ) + R8 1.54K 1%`
+  - `R2 = R7B (potencia del FREQ) + R9 1.54K 1%`
+  - **`C3 = 12 nF`** del nodo intermedio a la **salida** (realimentación que fija la Q)
+  - **`C4 = 6.8 nF`** del nodo del `+` a masa
+  - Nota del plano: los **pots de 20K "reverse log-taper" van conjugados en el mismo
+    eje** (`R9A` y `R7B`, trazados con línea discontinua) → el mando FREQUENCY mueve
+    las dos ramas a la vez y mantiene la Q.
+- **Q = √(C1·C2)/(2·C2) = √(12·6.8)/(2·6.8) ≈ 0.664** (ligeramente *menos* picado que
+  nuestra Butterworth 0.7071 → ≈0.3 dB de diferencia cerca de FC; **despreciable**, no
+  toca cambiar el `setLPF2`).
+- **Comprobación de la gama 800 Hz–8 kHz** con `fc = 1/(2π·R·√(C3·C4))`, √(C3·C4)=9.03 nF:
+  fc 2.5 kHz ⇒ R ≈ 7.06 K (pot ≈ 5.5 K + 1.54 K ✔); R máx ≈ 21.5 K ⇒ fc ≈ **820 Hz**;
+  R mín ≈ 2.2 K ⇒ fc ≈ **8 kHz**. Cuadra con el manual ✔.
+- **HP**: nota ② del plano, literal — *"The 'High-Pass Filter' is a difference amp that
+  subtracts the Low-Pass signal from the flat signal, giving the equivalent of a
+  high-pass output"*: **HP = FLAT − LP** con `½OA2` (`R10/R13 10K`, `R11 10K 1%` de
+  realimentación, `R12 10K 1%`). Es **exactamente** nuestro split complementario
+  (`hp = ap − lp`, con `ap` = señal de banda completa) ✔, y explica el "phase coherent"
+  del manual (es una resta, no un filtro aparte).
+- **FLAT (FBW)** sale **directamente de la salida del amp diferencial** y va "TO S2 &
+  FBW RMS" → la referencia de banda completa es la señal entera de entrada ✔ (no es
+  LP+HP re-sumados).
+
+### 9b. Lo que descarta
+
+No hay **banda estrecha, shelving ni pre-énfasis** en la ruta del detector HIF: el
+aparato escucha un pasa-alto complementario de 2 polos, igual que nosotros. Así que la
+selectividad que el Lindell enseña medido (−0.02 dB de cuerpo con +0.14 dB de desvío,
+mientras nosotros necesitamos RANGE ≈ 11 y rompemos la voz) **no viene de la forma del
+filtro**: o es una decisión de su emulación (rodilla suave, enganche 16 % vs 39-46 %),
+o está en los conversores RMS (hoja aparte, §7/§5: `C23 = 4.7 µF`, el `SYM`, la red
+`4.7 M`, el array QA1/QA2 146221 y el seguidor `Q7` con `R43 100K` a −15 V), que aún no
+están leídos a fondo.
+
+### 9c. Estado de las pruebas a ciegas (para mañana, con oído fresco)
+
+- **Votada y decodificada** (`/tmp/dml-range-2`): ganó la **toma natural sin procesar**.
+  RANGE 3/5 = eses aún altas y voz OK; RANGE 7 = eses casi bien pero voz "raspada";
+  RANGE 9/11 = "voz rota / pista rota". Medido el porqué: 102/272/474 caídas de ≥6 dB
+  en ≤10 ms (`/tmp/jump.py`, métricas en §8) frente a 31 del Lindell en NORM.
+- **Pendiente de escuchar** (`/tmp/dml-tau-4`, factorial 2×2×2): HIF {25 µs, 10 ms} ×
+  FBW {47 ms, 10 ms} × RANGE {5, 7}, THR −2, con la natural como control. Regenerable
+  si se pierde `/tmp`:
+  `BLIND=1 THRS="-2.0" FREQS="2500" RANGES="5 7" HIFS="0.025 10" FBWS="47 10" CONTROL=~/Documents/REAPER\ Media/original-s.wav ./tools/battery.sh ~/Documents/REAPER\ Media/test-s.wav /tmp/dml-tau-4`
+- **Decisión de método**: con fatiga no se discriminan diferencias de 0.3–1 dB; las
+  tandas se rehacen con oído fresco. Nada fijado en `src/dsp.h` a partir de la tanda
+  de RANGE (el default de fábrica sigue en 4 dB).
