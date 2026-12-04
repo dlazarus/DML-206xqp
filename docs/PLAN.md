@@ -96,7 +96,7 @@ real: es brillo permanente, no transitorio.
 la herramienta puede resolver, y el criterio correcto es la **relación
 eses/cuerpo** (bandas 150–3k / 5–10k / 10–20k), no el nivel absoluto.
 
-**Tanda 3 (`dml-natural-3`, en curso):** problema fabricado a la medida de la
+**Tanda 3 (`dml-natural-3`, votada el 4-dic):** problema fabricado a la medida de la
 herramienta = natural + highshelf **+3.0 dB @ 6 kHz** → exceso medido
 +1.44 / +2.16 dB. Grid **RANGE 2 / 3.5 / 5 / 6.5 / 8** (THR −2, FREQ 2.5k) + la
 **natural como control ciego** (`CONTROL=`). Predicción por medida:
@@ -113,6 +113,33 @@ herramienta = natural + highshelf **+3.0 dB @ 6 kHz** → exceso medido
 **RANGE 5 — el centro del NORM — cae clavado en el equilibrio natural.** Si al
 oir la tanda sale que el ítem «más natural» es ese, queda confirmado a la vez el
 THR −2.0 y el centro del NORM. Escalón ~0.4 dB por paso: es una prueba fina.
+
+**Voto de la tanda 3** (clave revelada después de puntuar):
+
+| ítem | qué era | veredicto del oyente |
+|---|---|---|
+| bat01 | **CONTROL (voz natural)** | ok — **el mejor** |
+| bat03 | RANGE 3.5 | ok — 2º |
+| bat06 | RANGE 2 | ok — 3º |
+| bat04 | RANGE 5 | «eses un pelín apagadas» |
+| bat02 | RANGE 6.5 | «eses demasiado apagadas» |
+| bat05 | RANGE 8 | «eses demasiado apagadas» |
+
+El oído eligió **menos autoridad de la que marcaba la medida** (el blanco estaba
+en RANGE 5; los «ok» fueron 2 y 3.5). Se entiende bien: la medida de
+relación eses/cuerpo trata el brillo propio de la ese como «exceso que quitar»,
+pero ese brillo es precisamente lo que hace que una ese suene a ese. Y con THR −2
+cuando el aparato actúa **se va al techo siempre** (17–21 % de las frames al tope
+en todos los ajustes), o sea RANGE no modula cuánto se cierra sobre cada ese:
+fija cuánto se **aplasta la peor**. De ~5 dB hacia arriba la peor ese pierde su
+carácter y suena «apagada».
+
+**Decisión: RANGE de fábrica 5.0 → 4.0 dB** (`src/params.h`), dentro de la
+región NORM pero en su borde bajo. Lo respaldan los dos votos (en la tanda 1,
+sobre material natural, también gustaron más los que menos reducían). El frontal
+no se toca: el mando arranca un pelín a la izquierda de la 3ª marca, sigue
+dentro del arco NORM. Para un caso serio el operador sube RANGE — para eso está
+el mando.
 
 Herramientas nuevas: `tools/natural.sh` (la tabla de desíos anterior, para
 cualquier par objetivo/problema) y `CONTROL=<fichero>` en `tools/battery.sh`

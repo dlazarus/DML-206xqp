@@ -94,7 +94,20 @@ textuales del manual y su interpretación para el port:
    oyó "cuerpo de la voz raspado"; con −2.0 (19.9 % del tiempo, GR medio
    0.92 dB) fue la mejor valorada en la frecuencia de fábrica. El voto también
    confirmó el manual: con RANGE 12 (fuera del NORM) las eses se «tragan» y el
-   cuerpo va a vaivenes; el RANGE de fábrica (5 dB) se queda.
+   cuerpo va a vaivenes.
+
+   **RANGE de fábrica: 5.0 → 4.0 dB** (borde bajo del NORM, que es 3.75–6.25).
+   Segunda tanda ciega: sobre una toma con +3 dB de brillo (exceso medido
+   +1.44/+2.16 dB), RANGE 2 y 3.5 pasaron por «ok», RANGE 5 por «eses un pelín
+   apagadas» y 6.5/8 por «demasiado apagadas», **aunque la relación
+   eses/cuerpo media el blanco justo en RANGE 5**. Lectura: esa métrica cuenta el
+   brillo propio de la ese como exceso, pero ese brillo es lo que hace que una
+   ese suene a ese. Con THR −2 el aparato, cuando actúa, se clava en el techo
+   (17–21 % de las frames al tope con cualquier RANGE), así que RANGE no modula
+   cuánto se cierra sobre cada ese: **fija cuánto se aplasta la peor**. De ~5 dB
+   para arriba la peor ese pierde su carácter. Caso grave = el operador sube el
+   mando. Y ojo con la métrica de bandas: para «suena natural» vale como guía de
+   cuánto *sobra* HF, no como objetivo de ajuste fino.
    **Δ está acotado**: la banda HF es subconjunto de la banda completa, así que
    Δ no sube de ~0 dB (medido: **+1.9 dB** de techo, la joroba del split
    complementario hacia 2×FC). Por eso la **pendiente tiene que ser dura**: con
