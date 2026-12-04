@@ -124,3 +124,106 @@ aparato): esa es la firma que hay que contrastar con el Lindell.
 - Que el Lindell sea **JUCE + iLok** y vaya bajo wine/yabridge: no debería afectar
   al audio (procesa en double, sin re-muestreo), pero conviene mirar en la
   pasada `lf-tone` que el retardo detectado sea estable.
+
+---
+
+# Resultados — Lindell 902 (PA) vs DML-206xqp (4-dic)
+
+Renders del Lindell en REAPER (Debian + wine 9.21 + yabridge), analizados con
+`tools/versus.py` (`--skip 100` en `stats` para ignorar el arranque). Todos los
+bichos sin retardo detectable (0.0 ms). "norm" = centro del arco NORM de cada
+frontal (el nuestro son 4 dB); "max" = mando al máximo; "hf" = HF ONLY.
+
+## Cuánto cierra y cuánto tiempo actúa (`ese-musical.wav`)
+
+| bicho | % tiempo (eses) | GR media eses | GR p95 | GR en CUERPO (media) |
+|---|---|---|---|---|
+| L902 norm | 46.4 % | **6.01 dB** | 6.78 | 5.92 dB |
+| L902 max  | 54.7 % | 14.78 dB | 19.77 | 13.65 dB |
+| L902 hf   | 46.4 % | 6.54 dB | 7.43 | **1.34 dB** |
+| DML norm (RANGE 4) | 45.7 % | **3.65 dB** | 4.00 | 3.69 dB |
+| DML max (RANGE 20) | 46.4 % | 15.08 dB | 18.54 | 15.08 dB |
+| DML hfonly | 48.5 % | 3.73 dB | 4.30 | 1.67 dB |
+
+## Curva delta→GR (`ratio-sweep.wav`, paso 600 ms)
+
+| delta de entrada | L902 norm | L902 max | DML norm | DML max |
+|---|---|---|---|---|
+| −12.0 dB | 0.14 | 11.01 | 0.00 | 0.00 |
+| −9.0 | 0.87 | 13.12 | 0.00 | 0.00 |
+| −6.0 | 1.93 | 14.87 | 0.00 | 0.00 |
+| −4.5 | 2.77 | 15.77 | 0.35 | 0.35 |
+| −3.0 | 4.02 | 17.02 | 1.53 | 2.22 |
+| −1.5 | 4.48 | 17.48 | 2.03 | 3.70 |
+| +0.1 | 4.63 | 17.63 | 2.05 | 3.93 |
+| +1.7 | 5.53 | 18.53 | 3.70 | 9.42 |
+
+## Transitorios (`hf-step.wav`, ráfaga 1.0–2.0 s)
+
+| | subida al 90 % | aguanta al 50 % | baja a 1 dB | tasa media |
+|---|---|---|---|---|
+| L902 norm | **1.3 ms** | 26.2 ms | 30.5 ms | 189 dB/s |
+| L902 max | **0.6 ms** | 35.9 ms | 46.8 ms | 401 dB/s |
+| DML norm | 3.9 ms | 41.8 ms | 46.5 ms | 64 dB/s |
+
+## Voz real: quién devuelve el equilibrio natural
+
+Equilibrio eses/cuerpo y brillo/cuerpo (mediana de envolventes), desvío respecto
+a la toma **natural** (negativo = de-ess de más / apagado):
+
+| processed | eses−cuerpo | desvío | brillo−cuerpo | desvío |
+|---|---|---|---|---|
+| retocada seca (eses de más) | −16.99 | +0.43 | −21.45 | +1.02 |
+| L902 norm | −17.46 | **−0.03** | −22.53 | **−0.06** |
+| DML norm | −17.32 | **+0.10** | −22.15 | +0.32 |
+| L902 max | −18.87 | −1.44 | −24.73 | −2.26 |
+| L902 norm sobre voz **natural** | −17.77 | −0.34 | −23.08 | −0.61 |
+| DML norm sobre voz **natural** | −17.70 | −0.27 | −22.96 | −0.49 |
+
+## Transparencia con material sin agudo (`lf-tone.wav`)
+
+| | % tiempo | GR media | GR max |
+|---|---|---|---|
+| L902 norm | 0.0 % | 0.00 | 0.16 dB |
+| L902 max | 6.1 % (cuerpo) / 1.6 % (eses) | 0.62 / 0.43 | 1.19 dB |
+| DML norm y max | **0.0 %** | 0.00 | **0.00 dB** |
+
+## Conclusiones
+
+1. **Misma arquitectura.** En NORMAL su reducción es **de banda ancha** (cuerpo
+   5.92 ≈ eses 6.01), igual que la nuestra; en HF ONLY el cuerpo queda mucho más
+   intacto (1.34 dB ellos, 1.67 dB nosotros) con un *spill* parecido. Ninguno
+   tiene umbral: el mando RANGE manda sobre la autoridad. Y los dos llegan a
+   ~19–20 dB con el mando al máximo. En eso, el modelo del 902 está bien copiado
+   por ambos.
+2. **Su centro del NORM es casi el doble de autoritario que el nuestro**: ~6.8 dB
+   de tope (media 6.0) frente a nuestros 4 dB (media 3.65). Y aun así, en voz
+   real los dos dejan el equilibrio dentro de ±0.3 dB del objetivo → **empate
+   técnico** en el criterio "devolver la voz a su estado natural".
+3. **La diferencia gorda está en la FORMA de la rodilla.** Ellos empiezan a
+   cerrar con delta −12 dB (0.14 dB de GR) y suben ~0.37 dB por dB de delta:
+   rodilla **ancha y suave**, y por eso actúan en más tiempo (54.7 % vs 46.4 %
+   al máximo). Los nuestros: silencio hasta ~−4/−3 dB y luego subida dura
+   (rodilla de la comparadora, SLOPE 8, que es lo que pide el lazo analógico
+   24.9× + ganancia ~39). Es una diferencia de diseño real, no un error de
+   nuestro modelo.
+4. **Ellos van más rápidos**: ataque medido 0.6–1.3 ms vs nuestros 1.3–3.9 ms, y
+   liberación 30 ms vs 46 ms para llegar a 1 dB. Sus cifras encajan mejor con el
+   manual (2 ms / 600 µs) que las nuestras, y la explicación más probable es que
+   **nuestra constante de detección (ENV_TC = 10 ms) sobra y enlentece** ataque y
+   sobre todo liberación. Candidato de calibración (marcado `CALIB` en `dsp.h`).
+5. **Ellos arrancan mal**: al principio del fichero empiezan ~10 dB por debajo y
+   abren en ~30–50 ms (con el mando al máximo; ~0.1 dB en NORM). El nuestro
+   arranca en 0.00 exacto.
+6. Con material sin agudo, ellos dejan ver 0.4–0.6 dB de actuación residual en
+   cuerpo con el mando al máximo (1.6–6 % del tiempo); el nuestro, 0.00 dB.
+
+## Hipótesis abierta (para mirar en el esquema)
+
+Que su rodilla sea tan ancha sugiere que en el lazo real hay **suavizado entre la
+comparadora y el VCA** (o una ley logarítmica no puntual) que nuestro modelo
+trata como ganancia instantánea. Merece mirarse en el manual de servicio
+(`docs/ref/service/`): si el aparato real tiene filtrado/accumulation entre el
+comparador y el VCA, entonces "SLOPE 8 + rodilla dura" sería incompleto y habría
+que añadir una constante de suavizado — lo cual explicaría a la vez su ataque más
+rápido y su respuesta gradual desde deltas bajos.

@@ -23,6 +23,8 @@ Modos:
 Opciones extra:
   --tc <seg>    constante de la envolvente (0.010 = la del detector del 902;
                 usa 0.001 para mirar transitorios finos)
+  --skip <ms>   en stats, ignorar los primeros ms (el arranque del plugin da
+                picos falsos en la resta de envolventes; por defecto 100)
   --ms <milis>  busqueda de retardo (por defecto 80 ms: muchos plugins de
                 emulacion meten latencia y hay que alinear antes de comparar)
   --csv f.csv   vuelca la GR(t) de la banda de eses (1 muestra/ms) para graficar
@@ -228,6 +230,8 @@ def main():
     ap.add_argument("--tc", type=float, default=0.010)
     ap.add_argument("--ms", type=int, default=80)
     ap.add_argument("--names", default="")
+    ap.add_argument("--skip", type=int, default=100,
+                    help="ms iniciales que se ignoran en stats (arranque del plugin)")
     ap.add_argument("--csv", default="")
     a = ap.parse_args()
 
@@ -254,7 +258,7 @@ def main():
             n = min(len(dry), len(wets[nm]))
             res[nm] = {}
             for bn, lo, hi in BANDS:
-                res[nm][bn] = stats_band(band(dry[:n], lo, hi), band(wets[nm][:n], lo, hi), a.tc)
+                res[nm][bn] = stats_band(band(dry[:n], lo, hi), band(wets[nm][:n], lo, hi), a.tc, a.skip)
         print_stats(names, res)
         if a.csv:
             n = min([len(dry)] + [len(wets[nm]) for nm in names])
@@ -278,7 +282,10 @@ def main():
             timing(dry[:n], wets[nm][:n], a.onset, a.offset, min(a.tc, 0.001))
 
 
-def stats_band(dry_b, wet_b, tc):
+def stats_band(dry_b, wet_b, tc, skip_ms=100):
+    # se descartan los primeros 100 ms: al arrancar las dos envolventes suben
+    # desde el suelo y la resta da picos falsos (efecto del arranque del plugin)
+    dry_b, wet_b = dry_b[skip_ms * SR // 1000:], wet_b[skip_ms * SR // 1000:]
     ed, ew = env_db(dry_b, tc), env_db(wet_b, tc)
     gr = ed - ew
     red = gr > 0.3
