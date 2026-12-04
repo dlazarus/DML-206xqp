@@ -11,6 +11,7 @@
 # Listas configurables por variable de entorno:
 #   THRS="-4.0 -2.7 -2.0"  FREQS="2500 5000"  RANGES="5 12"
 #   SLOPES="8"             (DML_SLOPE_X; por defecto la del codigo)
+#   OFFS="0 1"             (DML_RANGE_OFF: 0 = RANGE como techo, 1 = como offset)
 #   BLIND=1                baraja y llama a los items bat01.. (clave en INDEX.txt)
 #   DRY=1                  cuela la propia toma sin procesar como control ciego
 #   CONTROL=otro.wav       el control ciego es OTRO fichero (p.ej. la toma
@@ -32,12 +33,16 @@ THRS="${THRS:--4.0 -2.7 -2.0}"
 FREQS="${FREQS:-2500 5000}"
 RANGES="${RANGES:-5 12}"
 SLOPES="${SLOPES:-8}"
+# 0 = RANGE como TECHO (valor de fabrica, lectura del manual);
+# 1 = RANGE como OFFSET inyectado en el nodo (lectura literal del esquema).
+# Poner OFFS="0 1" para que la matriz compare las dos lecturas.
+OFFS="${OFFS:-0}"
 
 mkdir -p "$OUT"
 rm -f "$OUT"/*.wav "$OUT/INDEX.txt"
 
 printf "%-30s %6s %6s %6s %9s %8s %9s %8s\n" \
-       archivo THR FREQ RANGE "GR medio" "GR max" "%reduc" "%tope" | tee "$OUT/INDEX.txt"
+       archivo THR FREQ RANGE OFF "GR medio" "GR max" "%reduc" "%tope" | tee "$OUT/INDEX.txt"
 echo "-------------------------------------------------------------------------" \
      | tee -a "$OUT/INDEX.txt"
 
@@ -51,24 +56,24 @@ echo "-------------------------------------------------------------------------"
 # Se convierte a float32 con ffmpeg para que ni el formato ni el tamano lo
 # delaten; sin ffmpeg se copia tal cual.
 COMBOS=""
-for sl in $SLOPES; do for thr in $THRS; do for fq in $FREQS; do for rng in $RANGES; do
-  COMBOS+="$thr $fq $rng $sl"$'\n'
-done; done; done; done
-if [ "${DRY:-0}" = "1" ]; then COMBOS+="seco - - -"$'\n'; fi
+for sl in $SLOPES; do for of in $OFFS; do for thr in $THRS; do for fq in $FREQS; do for rng in $RANGES; do
+  COMBOS+="$thr $fq $rng $sl $of"$'\n'
+done; done; done; done; done
+if [ "${DRY:-0}" = "1" ]; then COMBOS+="seco - - - 0"$'\n'; fi
 if [ -n "${CONTROL:-}" ]; then
   [ -f "$CONTROL" ] || { echo "CONTROL no existe: $CONTROL"; exit 2; }
-  COMBOS+="control - - -"$'\n'
+  COMBOS+="control - - - 0"$'\n'
 fi
 BLIND="${BLIND:-0}"
 if [ "$BLIND" = "1" ]; then COMBOS=$(printf '%s' "$COMBOS" | shuf); fi
 
 n=0
-while read -r thr fq rng sl; do
+while read -r thr fq rng sl of; do
  [ -n "${thr:-}" ] || continue
  n=$((n+1))
  # etiqueta sin printf (el locale con coma lo estropea) ni espacios
  tag="thr${thr}"; tag="${tag//+/p}"; tag="${tag//-/m}"; tag="${tag//./_}"
- tag="${tag}_f${fq}_r${rng}_sl${sl}"
+ tag="${tag}_f${fq}_r${rng}_sl${sl}_o${of:-0}"
  if [ "$BLIND" = "1" ]; then tag=$(printf "bat%02d" $n); fi
  f="$OUT/$tag.wav"
  if [ "$thr" = "control" ]; then         # control ciego: OTRO fichero dado
@@ -77,7 +82,7 @@ while read -r thr fq rng sl; do
    else
      cp "$CONTROL" "$f"
    fi
-   printf "%-30s %6s %6s %6s %9s %8s %9s %8s\n" "$tag" "CONTROL" "-" "-" "-" "-" "-" "-" \
+   printf "%-31s %6s %6s %6s %3s %9s %8s %9s %8s\n" "$tag" "CONTROL" "-" "-" "-" "-" "-" "-" "-" \
           | tee -a "$OUT/INDEX.txt"
    continue
  fi
@@ -85,18 +90,19 @@ while read -r thr fq rng sl; do
    # Se pasa por el MISTO camino (RANGE 0 => GR forzado a 0 => salida identica a
    # la entrada, en float32): asi el control ciego no se delata por el formato
    # ni por el tamano del archivo.
-   ./build/probe_wav "$IN" 2500 0 0 -o "$f" >/dev/null 2>   DML_THR_DB="$thr" ./build/probe_wav "$IN" 2500 0 0 -o "$f" >/dev/null 2>&1 || true1 || true
-   printf "%-30s %6s %6s %6s %9s %8s %9s %8s\n" "$tag" "seco" "-" "-" "-" "-" "-" "-" \
+   ./build/probe_wav "$IN" 2500 0 0 -o "$f" >/dev/null 2>&1
+   printf "%-31s %6s %6s %6s %3s %9s %8s %9s %8s\n" "$tag" "seco" "-" "-" "-" "-" "-" "-" "-" \
           | tee -a "$OUT/INDEX.txt"
    continue
  fi
-    txt=$(DML_THR_DB="$thr" DML_SLOPE_X="$sl" ./build/probe_wav "$IN" "$fq" "$rng" 0 -o "$f" 2>/dev/null || true)
+    txt=$(DML_THR_DB="$thr" DML_SLOPE_X="$sl" DML_RANGE_OFF="${of:-0}" \
+          ./build/probe_wav "$IN" "$fq" "$rng" 0 -o "$f" 2>/dev/null || true)
     res=$(sed -n 's/^RESUMEN //p' <<<"$txt" || true)
     gr=$(sed -n 's/.*grmed=\([0-9.]*\).*/\1/p' <<<"$res" || true)
     mx=$(sed -n 's/.*grmax=\([0-9.]*\).*/\1/p' <<<"$res" || true)
     rd=$(sed -n 's/.*reduc=\([0-9.]*\)%.*/\1/p' <<<"$res" || true)
     tp=$(sed -n 's/.*tope=\([0-9.]*\)%.*/\1/p' <<<"$res" || true)
- printf "%-30s %6s %6s %6s %9s %8s %9s %8s\n" "$tag" "$thr" "$fq" "$rng" \
+ printf "%-31s %6s %6s %6s %3s %9s %8s %9s %8s\n" "$tag" "$thr" "$fq" "$rng" "${of:-0}" \
         "${gr:-n/d}" "${mx:-n/d}" "${rd:-n/d}" "${tp:-n/d}" | tee -a "$OUT/INDEX.txt"
 done <<< "$COMBOS"
 
