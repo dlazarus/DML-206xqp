@@ -12,3 +12,7 @@ mockup/shot*.png
 # PNGs generados por los tests
 *.tmp.png
 third_party/
+
+# Python (tools/)
+__pycache__/
+*.pyc
