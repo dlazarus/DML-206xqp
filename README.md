@@ -1,6 +1,14 @@
 # DML-206xqp
 
-> **Versión 0.1 — en desarrollo (beta usable).**
+> [!WARNING]
+> **Fase muy temprana: esto aún no se parece demasiado a la unidad real.**
+> Es un primer boceto funcional —la arquitectura y los controles están, y
+> suena "a algo"—, pero la calibración a oído contra el aparato de referencia
+> no ha hecho más que empezar: el carácter, la respuesta al sibilante real y
+> la forma de la reducción todavía no son los del de-esser original. Tómatelo
+> como un punto de partida experimental, no como una emulación usable en
+> mezcla. Si te interesa el seguimiento, mira `docs/PLAN.md` y los hits de
+> `docs/COMPARE-902.md` (ahí está el camino hacia la unidad real).
 
 <table><tr>
 <td width="62%" valign="top">
