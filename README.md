@@ -1,6 +1,8 @@
 # DML-206xqp
 
-> **Trabajo en curso (repo privado).** Plugin CLAP de audio para Linux: un
+![DML-206xqp — frontal (render del propio plugin)](screenshot.png)
+
+> **Versión 0.1 — en desarrollo (beta usable).** Plugin CLAP de audio para Linux: un
 > **de-esser** inspirado en el clásico módulo de-esser de rakrack de los 90
 > del que toma su arquitectura (procesado en dominio log, comparación del
 > nivel agudo contra el de banda completa en dB, sin control de umbral).
@@ -80,5 +82,12 @@ clics.
 - `docs/` — investigación, método GUI y plan.
 
 Las referencias de terceros (fotos, manuales) viven en `docs/ref/`, que está
-en `.gitignore`: el historial de git se mantiene limpio desde el primer día
-para poder publicar el repo más adelante sin reescrituras.
+en `.gitignore`: el historial de git está limpio desde el primer día.
+
+## Licencia y marcas
+
+- Código: **GPL-3.0** (ver `LICENSE`).
+- **DML-206xqp es un proyecto independiente, educativo y no comercial.** Está
+  *inspirado* en el de-esser de rack de los 90 que emula; no está afiliado,
+  autorizado ni respaldado por ningún fabricante. Los nombres de producto de
+  terceros citados en `docs/` son marcas de sus respectivos propietarios.
