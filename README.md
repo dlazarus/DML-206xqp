@@ -1,6 +1,6 @@
 # DML-206xqp
 
-![DML-206xqp — frontal (render del propio plugin)](screenshot.png)
+<img src="screenshot.png" alt="DML-206xqp — frontal (render del propio plugin)" width="380">
 
 > **Versión 0.1 — en desarrollo (beta usable).** Plugin CLAP de audio para Linux: un
 > **de-esser** inspirado en el clásico módulo de-esser de rakrack de los 90
