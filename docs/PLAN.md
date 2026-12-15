@@ -381,7 +381,7 @@ mano). Con la version nueva: **correlacion de envolvente 0.977 con desfase
    - Comprobar: NORM natural, HF ONLY no oscurece graves, ataque sin pomadez,
      release creíble, LEDs coherentes con la GR real (ahora sí llegan a 20 dB).
 2. **Verificación objetiva** con el chirimbolo
-   (`~/mygits/dml-chirimbolo/build/chirimbolo-cli`): carga + params + 1 kHz
+   (`~/mygits/DML-Chirimbolo/build/chirimbolo-cli`): carga + params + 1 kHz
    transparente ya OK; falta barrido de nivel/respuesta y THD.
 3. Documentación de publicación: `docs/ARRANQUE.md`, `docs/PUBLISH-CHECKLIST.md`
    (limpieza legal: sin referencias "dbx/902" de usuario; `docs/ref/` gitignored).
