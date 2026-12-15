@@ -112,7 +112,7 @@ static bool finiteBuf(const float *p, uint32_t n) {
 }
 
 int main(int argc, char **argv) {
-  const char *path = argc > 1 ? argv[1] : "dml206xqp.clap";
+  const char *path = argc > 1 ? argv[1] : "DML-206xqp.clap";
   printf("== DML-206xqp :: mini-host CLAP ==\n");
   g_calhook = (std::getenv("DML_THR_DB") || std::getenv("DML_SLOPE_X")) ? 1 : 0;
   if (g_calhook)

@@ -31,6 +31,7 @@ target_include_directories(dml206xqp PRIVATE
 )
 set_target_properties(dml206xqp PROPERTIES
   PREFIX ""
+  OUTPUT_NAME "DML-206xqp"   # 15-dic: artefacto con el nombre del repo (build/DML-206xqp.clap)
   SUFFIX ".clap"
   C_VISIBILITY_PRESET hidden
   CXX_VISIBILITY_PRESET hidden
@@ -82,6 +83,6 @@ target_link_libraries(probe_wav PRIVATE m)
 add_custom_target(install-clap
   COMMAND ${CMAKE_COMMAND} -E make_directory $ENV{HOME}/.clap
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
-          $<TARGET_FILE:dml206xqp> $ENV{HOME}/.clap/dml206xqp.clap
+          $<TARGET_FILE:dml206xqp> $ENV{HOME}/.clap/DML-206xqp.clap
   DEPENDS dml206xqp
 )

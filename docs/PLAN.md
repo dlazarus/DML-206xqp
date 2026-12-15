@@ -2,7 +2,7 @@
 
 > Al reanudar: leer esto + `docs/ARRANQUE.md` si existe. Verdad de campo =
 > `./build.sh` (debe acabar en `RESULTADO: TODO OK`) y REAPER con
-> `~/.clap/dml206xqp.clap` (`./build.sh install`).
+> `~/.clap/DML-206xqp.clap` (`./build.sh install`).
 
 ## Estado (último cierre de sesión)
 
@@ -413,7 +413,7 @@ mano). Con la version nueva: **correlacion de envolvente 0.977 con desfase
   (matriz `THRS` × `FREQS` × `RANGES`); `BLIND=1` los baraja como `bat01…` y
   deja la clave en `INDEX.txt`. Salida fuera del git (por defecto
   `/tmp/dml-bateria`).
-- `./build.sh install` → `~/.clap/dml206xqp.clap`.
+- `./build.sh install` → `~/.clap/DML-206xqp.clap`.
 - Mockup en el navegador: `file://.../mockup/index.html`
   (Firefox flatpak falla a veces a la primera; reintentar o pegar la URL).
 - Captura headless del mockup: chromium flatpak `--headless=new

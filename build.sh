@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # DML-206xqp — construir (y opcionalmente instalar) el plugin CLAP.
-#   ./build.sh           -> build/dml206xqp.clap + build/clap_host_test
+#   ./build.sh           -> build/DML-206xqp.clap + build/clap_host_test
 #   ./build.sh install   -> además copia a ~/.clap/
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -22,11 +22,12 @@ make -j"$(nproc)"
 ./probe_range    | tail -1
 ./probe_response | tail -1
 ./probe_clicks   | tail -1
-./clap_host_test dml206xqp.clap | tail -1
+./clap_host_test DML-206xqp.clap | tail -1
 
 # 4) Instalación opcional
 if [ "${1:-}" = "install" ]; then
   mkdir -p "$HOME/.clap"
-  cp -f dml206xqp.clap "$HOME/.clap/"
-  echo "Instalado en ~/.clap/dml206xqp.clap"
+  rm -f "$HOME/.clap/dml206xqp.clap"   # nombre antiguo (minúsculas, pre-rename)
+  cp -f DML-206xqp.clap "$HOME/.clap/"
+  echo "Instalado en ~/.clap/DML-206xqp.clap"
 fi

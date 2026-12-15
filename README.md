@@ -48,7 +48,7 @@ Dependencias (Arch): `cmake gcc cairo libx11 pkg-config`
 (Debian/Ubuntu: `build-essential cmake libcairo2-dev libx11-dev pkg-config`).
 
 ```bash
-./build.sh           # build/dml206xqp.clap + mini-host de pruebas
+./build.sh           # build/DML-206xqp.clap + mini-host de pruebas
 ./build.sh install   # además copia a ~/.clap/
 ```
 
