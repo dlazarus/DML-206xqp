@@ -132,10 +132,10 @@ int main(int argc, char **argv) {
 
   CHECK(factory->get_plugin_count(factory) == 1, "1 plugin en el factory");
   const clap_plugin_descriptor_t *desc = factory->get_plugin_descriptor(factory, 0);
-  CHECK(desc && !strcmp(desc->id, "com.dml.206xqp"), "descriptor com.dml.206xqp");
+  CHECK(desc && !strcmp(desc->id, "com.DML.206xqp"), "descriptor com.DML.206xqp");
   CHECK(desc && !strcmp(desc->name, "DML-206xqp"), "nombre DML-206xqp");
 
-  const clap_plugin_t *p = factory->create_plugin(factory, &HOST, "com.dml.206xqp");
+  const clap_plugin_t *p = factory->create_plugin(factory, &HOST, "com.DML.206xqp");
   CHECK(p != nullptr, "create_plugin");
   if (!p) return 1;
   CHECK(p->init(p), "plugin.init");
@@ -350,7 +350,7 @@ int main(int argc, char **argv) {
     setParams({{P_FREQ, 3300.0}, {P_RANGE, 12.5}, {P_MODE, 1.0}, {P_BYPASS, 1.0}});
     MemOut mo;
     clap_ostream_t ost = {&mo, mo_write};
-    CHECK(stx->save(p, &ost) && mo.s.find("dml206xqp") == 0, "state.save");
+    CHECK(stx->save(p, &ost) && mo.s.find("DML-206xqp") == 0, "state.save");
     setParams({{P_FREQ, 900.0}, {P_RANGE, 2.0}, {P_MODE, 0.0}, {P_BYPASS, 0.0}});
     MemIn mi{mo.s.data(), mo.s.size(), 0};
     clap_istream_t ist = {&mi, mi_read};
